@@ -1,6 +1,6 @@
 # 👑 Aman Navigatie (iOS)
 
-Amaŋs persoonlijke navigatie-app voor iPhone (versie 5.0), met de mooie
+Amaŋs persoonlijke navigatie-app voor iPhone (versie 6.0), met de mooie
 Mapbox Standard 3D-kaart (zachte beige gebouwen, bomen en landmarks) en een
 rustige Nederlandse interface zoals Apple Maps: het beginscherm is bijna
 alleen de kaart, met onderaan een sleepbare sheet (ingeklapt = alleen de
@@ -11,6 +11,15 @@ schemert; de navigatie-onderbalk toont aankomst / minuten / km in drie
 kolommen. Licht overdag, donker bij schemer/nacht. Alle voorkeuren staan
 op één plek: de tandwielknop naast de zoekbalk opent Instellingen met
 groepen Kaart, Navigatie, Veiligheid, Plaatsen, Account en Info.
+
+Versie 6.0 bouwt de volledige interface opnieuw in Apple Maps-stijl
+(eigen CSS/SVG, geen Apple-assets), met dezelfde Mapbox 3D-kaart:
+"Zoek in de buurt" als grid met gekleurde cirkels, een plaatskaart bij
+elke gekozen plek (Route, Bewaar, Thuis, Werk, Deel), routeplanning met
+"Snelste route"-badge en groene Start-knop, tijdens navigatie een
+route-overzichtknop, stemknop en blauw straatnaambordje, en
+Instellingen als Apple-lijst met gekleurde icoonvierkantjes. Alle
+functies hieronder blijven werken zoals ze waren.
 
 Functies:
 

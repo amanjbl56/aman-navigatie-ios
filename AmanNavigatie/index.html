@@ -11,24 +11,26 @@
   :root {
     --card: rgba(255,255,255,.72);
     --card-solid: #ffffff;
-    --glass: rgba(255,255,255,.58);
+    --glass: rgba(255,255,255,.52);
     --glass-border: rgba(255,255,255,.65);
-    --glass-dark: rgba(17,24,39,.58);
+    --glass-dark: rgba(28,32,44,.52);
     --glass-dark-border: rgba(255,255,255,.28);
     --ink: #1c2430;
     --muted: #7a7263;
     --line: #f0ead9;
-    --blue: #2563eb;
+    --blue: #007aff;
+    --green: #34c759;
+    --orange: #ff9500;
     --dark: #141b26;
-    --red: #dc2626;
+    --red: #ff3b30;
     --gold: #b8860b;
     --shadow: 0 8px 28px rgba(60,45,20,.20);
     --shadow-sm: 0 4px 16px rgba(60,45,20,.16);
   }
   body.dark {
-    --card: rgba(24,30,42,.72);
+    --card: rgba(28,28,34,.66);
     --card-solid: #1a2231;
-    --glass: rgba(24,30,42,.58);
+    --glass: rgba(28,28,34,.52);
     --glass-border: rgba(255,255,255,.20);
     --ink: #f2ede1;
     --muted: #a79e8a;
@@ -396,6 +398,97 @@
   .catPin { width:36px; height:36px; border-radius:50%; color:#fff; border:3px solid #fff;
     box-shadow:0 3px 10px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .catPin svg { width:19px; height:19px; }
+
+  /* ===== v6: Apple Maps-verfijning ===== */
+  @keyframes slideUp { from { transform:translateY(26px); opacity:0; }
+                       to { transform:translateY(0); opacity:1; } }
+  @keyframes popIn { from { transform:scale(.92); opacity:0; }
+                     to { transform:scale(1); opacity:1; } }
+  .bottomCard:not(.hidden), .sheetCard { animation:slideUp .42s cubic-bezier(.32,.72,0,1); }
+  #navBanner { animation:slideUp .42s cubic-bezier(.32,.72,0,1); }
+  #layersPop:not(.hidden) { animation:popIn .28s cubic-bezier(.32,.72,0,1); }
+  .roundBtn { width:48px; height:48px; transition:transform .15s ease, background .2s; }
+  .roundBtn:active { transform:scale(.9); }
+  #homeSheet { border-radius:36px 36px 0 0;
+    transition:height .5s cubic-bezier(.32,.72,0,1); }
+  #searchBar { border-radius:999px; padding:13px 16px; }
+  #btnSettings { width:44px; height:44px; }
+  .sheetSectionLabel { font-size:19px; font-weight:800; letter-spacing:-.2px; }
+  .bigBtn { border-radius:999px; transition:transform .15s ease; }
+  .bigBtn:active { transform:scale(.97); }
+  .bigBtn.green { background:var(--green); color:#fff;
+    box-shadow:0 6px 20px rgba(52,199,89,.45); }
+  /* Categoriegrid zoals Apple "Zoek in de buurt" */
+  #chipsRow { display:grid; grid-template-columns:repeat(4,1fr); gap:16px 6px; }
+  .catGridItem { border:0; background:transparent; cursor:pointer; color:var(--ink);
+    display:flex; flex-direction:column; align-items:center; gap:7px; padding:0;
+    transition:transform .15s ease; }
+  .catGridItem:active { transform:scale(.92); }
+  .catGridItem .cic { width:58px; height:58px; border-radius:50%; color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:var(--shadow-sm); position:relative; }
+  .catGridItem .cic svg { width:26px; height:26px; }
+  .catGridItem .clabel { font-size:12px; font-weight:600; text-align:center;
+    line-height:1.15; max-width:76px; }
+  .catGridItem.selected .cic { outline:3px solid var(--blue); outline-offset:2px; }
+  .catGridItem.selected .clabel { color:var(--blue); font-weight:800; }
+  .catGridItem .cCheck { position:absolute; top:-3px; right:-3px; width:20px; height:20px;
+    border-radius:50%; background:var(--blue); color:#fff; display:none;
+    align-items:center; justify-content:center; border:2px solid #fff; }
+  .catGridItem .cCheck svg { width:11px; height:11px; }
+  .catGridItem.selected .cCheck { display:flex; }
+  .favItem .fic.add { background:var(--glass); color:var(--blue);
+    border:1.5px dashed rgba(0,122,255,.55); box-shadow:none; }
+  /* Plaatskaart */
+  #placeSheet .sheetCard { max-height:64vh; }
+  #placeName { font-size:24px; font-weight:800; letter-spacing:-.3px; line-height:1.15; }
+  #placeAddr { font-size:14.5px; color:var(--muted); margin-top:4px; line-height:1.4; }
+  #placeDist { font-size:14px; font-weight:700; color:var(--blue); margin-top:6px; }
+  .placeActions { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:16px; }
+  .placeAction { border:0; background:var(--glass); color:var(--blue); cursor:pointer;
+    border-radius:18px; padding:12px 2px 10px; font-size:12px; font-weight:700;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    -webkit-backdrop-filter:blur(14px) saturate(160%);
+    backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid var(--glass-border); transition:transform .15s ease; }
+  .placeAction:active { transform:scale(.94); }
+  .placeAction svg { width:22px; height:22px; }
+  .placeAction.on { background:var(--blue); color:#fff; }
+  /* Route-alternatieven als Apple-kaarten */
+  .altRoute { border-radius:20px; padding:14px 16px; background:var(--glass);
+    border:2px solid transparent; transition:transform .15s ease, border-color .2s; }
+  .altRoute:active { transform:scale(.98); }
+  .altRoute.selected { border-color:var(--blue); background:rgba(0,122,255,.10); }
+  .altRoute .dur { font-size:22px; letter-spacing:-.3px; }
+  .fastBadge { display:inline-block; background:var(--green); color:#fff; font-size:11px;
+    font-weight:800; border-radius:8px; padding:2px 8px; margin-left:8px;
+    vertical-align:3px; }
+  /* Straatnaambordje zoals Apple Maps */
+  #streetSign { position:absolute; left:50%; transform:translateX(-50%); z-index:17;
+    background:rgba(0,122,255,.92); color:#fff; font-size:16px; font-weight:700;
+    padding:8px 20px; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,.3);
+    max-width:62vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    pointer-events:none; }
+  #streetSign::after { content:""; position:absolute; left:50%; bottom:-7px;
+    transform:translateX(-50%); border-left:8px solid transparent;
+    border-right:8px solid transparent; border-top:8px solid rgba(0,122,255,.92); }
+  /* Instellingen als Apple-lijst met icoonvierkantjes */
+  .setIc { width:32px; height:32px; border-radius:8px; color:#fff; flex:none;
+    display:flex; align-items:center; justify-content:center; margin-right:2px; }
+  .setIc svg { width:18px; height:18px; }
+  .setChevron { color:var(--muted); flex:none; display:flex; }
+  .setChevron svg { width:17px; height:17px; }
+  .setGroup { font-size:13px; letter-spacing:.4px; }
+  #settingsSheet .sheetCard { border-radius:32px 32px 0 0; }
+  .toggle.on { background:var(--green); }
+  .result .ric { width:38px; height:38px; border-radius:50%; flex:none;
+    background:rgba(0,122,255,.12); color:var(--blue);
+    display:flex; align-items:center; justify-content:center; }
+  .result .ric svg { width:19px; height:19px; }
+  #navDist { font-size:31px; letter-spacing:-.4px; }
+  #navInstr { font-size:17px; font-weight:600; }
+  .puck { width:30px; height:30px; background:#007aff; }
+  .puck::after { border-bottom-color:#007aff; }
 </style>
 </head>
 <body>
@@ -435,6 +528,8 @@
 <div id="sideBtns">
   <button class="roundBtn hidden" id="btnCompass" title="Noord boven"></button>
   <button class="roundBtn" id="btnLayers" title="Kaart: 3D of satelliet"></button>
+  <button class="roundBtn hidden" id="btnOverview" title="Route-overzicht"></button>
+  <button class="roundBtn hidden" id="btnVoiceNav" title="Stem aan of uit"></button>
   <button class="roundBtn hidden" id="btnCatNav" title="Onderweg zoeken"></button>
   <button class="roundBtn" id="btnCenter" title="Mijn locatie"></button>
 </div>
@@ -442,6 +537,8 @@
   <button class="layerOpt" data-mapstyle="3d"><span class="thumb t3d" id="thumb3d"></span><span>3D</span></button>
   <button class="layerOpt" data-mapstyle="satellite"><span class="thumb tsat" id="thumbSat"></span><span>Satelliet</span></button>
 </div>
+
+<div id="streetSign" class="hidden"></div>
 
 <!-- Snelheid + snelheidslimiet -->
 <div id="speedBadges" class="hidden">
@@ -463,7 +560,7 @@
       <div><span id="weatherChip" class="hidden"></span></div>
       <div class="sheetSectionLabel">Favorieten</div>
       <div id="favRow"></div>
-      <div class="sheetSectionLabel">In de buurt</div>
+      <div class="sheetSectionLabel">Zoek in de buurt</div>
       <div id="chipsRow"></div>
       <div id="sheetLargeOnly">
         <div class="sheetSectionLabel">Favorieten &amp; recent</div>
@@ -490,7 +587,7 @@
   <div id="altRoutes"></div>
   <div class="rowBtns">
     <button class="bigBtn dark" id="btnFav"></button>
-    <button class="bigBtn blue" id="btnStartNav">Start navigatie</button>
+    <button class="bigBtn green" id="btnStartNav">Start</button>
   </div>
   <div class="cancelLink"><a href="#" id="btnCancelRoute">Annuleren</a></div>
 </div>
@@ -611,7 +708,30 @@
         Bij een verkeerslicht toont de app alleen dát er een licht is — niet of het rood of groen is.
         Rijstrookbegeleiding verschijnt alleen waar Mapbox die data heeft.
         Weer komt van Open-Meteo. Rijd altijd volgens de borden langs de weg.</div>
-      <div class="microcopy">Aman Navigatie · versie 5.0 · @Aman 👑</div>
+      <div class="microcopy">Aman Navigatie · versie 6.0 · @Aman 👑</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Plaatskaart zoals Apple Maps -->
+<div id="placeSheet" class="sheetOverlay hidden">
+  <div class="sheetCard">
+    <div class="grab" style="width:40px;height:5px;border-radius:3px;background:#c7c7cc;margin:0 auto 10px"></div>
+    <div class="sheetHead" style="align-items:flex-start">
+      <div style="flex:1;min-width:0">
+        <div id="placeName">Plaats</div>
+        <div id="placeAddr"></div>
+        <div id="placeDist"></div>
+      </div>
+      <button class="closeBtn" id="btnPlaceClose" title="Sluiten"></button>
+    </div>
+    <button class="bigBtn blue" id="btnPlaceRoute" style="width:100%"></button>
+    <div class="placeActions">
+      <button class="placeAction" id="btnPlaceFav"></button>
+      <button class="placeAction" id="btnPlaceHome"></button>
+      <button class="placeAction" id="btnPlaceWork"></button>
+      <button class="placeAction" id="btnPlaceShare"></button>
     </div>
   </div>
 </div>
@@ -665,7 +785,12 @@ var ICON_PATHS = {
   coffee: '<path d="M4.5 9.5h12V17a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9.5z"/><path d="M16.5 11h2a2.8 2.8 0 0 1 0 5.6h-2"/><path d="M8 3.5c0 1.2-1 1.6-1 2.8M12.5 3.5c0 1.2-1 1.6-1 2.8"/>',
   phone: '<path d="M5.5 3.5h3l1.8 4.5-2.2 1.8a13 13 0 0 0 6.1 6.1l1.8-2.2 4.5 1.8v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2z"/>',
   share: '<path d="M12 15.5v-12M7.5 7 12 2.8 16.5 7"/><path d="M5 12.5V20a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20v-7.5"/>',
-  layers: '<path d="m12 3 9.5 5L12 13 2.5 8 12 3z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>'
+  layers: '<path d="m12 3 9.5 5L12 13 2.5 8 12 3z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chevRight: '<path d="m9 5 7 7-7 7"/>',
+  check: '<path d="m4.5 12.5 5 5 10-11"/>',
+  route: '<circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="5" r="2.6"/><path d="M6 16.4V13a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3" stroke-dasharray="3.5 3"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'
 };
 function icon(name) {
   return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
@@ -1775,7 +1900,11 @@ function renderResults(list) {
     div.innerHTML = '<span class="ric">' + icon(item.ic || "pin") + '</span>' +
       '<span class="rtxt"><div class="name">' + esc(item.name) + '</div>' +
       '<div class="addr">' + esc(item.address || "") + '</div></span>' +
-      (item.tag ? '<span class="tag">' + esc(item.tag) + "</span>" : "");
+      (item.tag ? '<span class="tag">' + esc(item.tag) + "</span>" : "") +
+      (userPos && item.lon !== undefined
+        ? '<span class="rdist">' +
+          fmtDist(haversine([userPos.lon, userPos.lat], [item.lon, item.lat])) + "</span>"
+        : "");
     div.addEventListener("click", function() { chooseDestination(item); });
     box.appendChild(div);
   });
@@ -1837,8 +1966,119 @@ function handleChosenPlace(dest) {
     toast((key === "home" ? "Thuis" : "Werk") + " ingesteld: " + dest.name);
     return;
   }
-  setDestination(dest);
+  showPlaceSheet(dest);
 }
+
+/* ============ Plaatskaart zoals Apple Maps ============ */
+var placeDest = null;
+function showPlaceSheet(dest) {
+  placeDest = dest;
+  if (destMarker) destMarker.remove();
+  var el = document.createElement("div"); el.className = "destPin"; el.innerHTML = icon("pin");
+  destMarker = new mapboxgl.Marker({ element: el, anchor:"bottom" })
+    .setLngLat([dest.lon, dest.lat]).addTo(map);
+  $("placeName").textContent = dest.name;
+  $("placeAddr").textContent = dest.address || "";
+  $("placeDist").textContent = userPos
+    ? fmtDist(haversine([userPos.lon, userPos.lat], [dest.lon, dest.lat])) + " van je vandaan"
+    : "";
+  renderPlaceActions();
+  $("placeSheet").classList.remove("hidden");
+  if (map) {
+    map.easeTo({ center:[dest.lon, dest.lat],
+      zoom: Math.max(map.getZoom(), 14.5), pitch:55, duration:900,
+      offset:[0, -110] });
+  }
+}
+function closePlaceSheet(removePin) {
+  $("placeSheet").classList.add("hidden");
+  if (removePin && destMarker && !destination) {
+    destMarker.remove(); destMarker = null;
+  }
+  placeDest = null;
+}
+function renderPlaceActions() {
+  if (!placeDest) return;
+  var isFav = store.favorites.some(function(f){
+    return Math.abs(f.lon-placeDest.lon) < 1e-6 && Math.abs(f.lat-placeDest.lat) < 1e-6;
+  });
+  $("btnPlaceFav").className = "placeAction" + (isFav ? " on" : "");
+  $("btnPlaceFav").innerHTML = icon("star") + "<span>" +
+    (isFav ? "Favoriet" : "Bewaar") + "</span>";
+  $("btnPlaceHome").innerHTML = icon("home") + "<span>Thuis</span>";
+  $("btnPlaceWork").innerHTML = icon("briefcase") + "<span>Werk</span>";
+  $("btnPlaceShare").innerHTML = icon("share") + "<span>Deel</span>";
+}
+function bindPlaceSheet() {
+  $("btnPlaceClose").innerHTML = icon("x");
+  $("btnPlaceClose").setAttribute("aria-label", "Sluiten");
+  $("btnPlaceRoute").innerHTML = icon("navArrow") + "<span>Route</span>";
+  $("btnPlaceClose").addEventListener("click", function(){ closePlaceSheet(true); });
+  $("placeSheet").addEventListener("click", function(e) {
+    if (e.target === this) closePlaceSheet(true);
+  });
+  $("btnPlaceRoute").addEventListener("click", function() {
+    if (!placeDest) return;
+    var dest = placeDest;
+    closePlaceSheet(false);
+    if (navigating) {
+      showActions("Route vervangen?",
+        "Je navigeert nu naar " + (destination ? destination.name : "je bestemming") +
+        ". Wil je in plaats daarvan naar " + dest.name + "?", [
+        { label:"Ja, navigeer hierheen", primary:true, fn:function() {
+            stopNavigationState();
+            autoStartNav = true;
+            setDestination(dest);
+          } }
+      ]);
+      return;
+    }
+    setDestination(dest);
+  });
+  $("btnPlaceFav").addEventListener("click", function() {
+    if (!placeDest) return;
+    var exists = store.favorites.some(function(f){
+      return Math.abs(f.lon-placeDest.lon) < 1e-6 && Math.abs(f.lat-placeDest.lat) < 1e-6;
+    });
+    if (exists) {
+      store.favorites = store.favorites.filter(function(f){
+        return !(Math.abs(f.lon-placeDest.lon) < 1e-6 && Math.abs(f.lat-placeDest.lat) < 1e-6);
+      });
+      toast("Verwijderd uit favorieten");
+    } else {
+      store.favorites.unshift(placeDest);
+      toast("Bewaard als favoriet");
+    }
+    saveStore(); renderFavRow(); renderSavedList(); renderPlaceActions();
+  });
+  [["btnPlaceHome", "home", "Thuis"], ["btnPlaceWork", "work", "Werk"]]
+    .forEach(function(cfg) {
+      $(cfg[0]).addEventListener("click", function() {
+        if (!placeDest) return;
+        store[cfg[1]] = placeDest;
+        saveStore(); renderFavRow(); renderSettings();
+        toast(cfg[2] + " ingesteld: " + placeDest.name);
+      });
+    });
+  $("btnPlaceShare").addEventListener("click", function() {
+    if (!placeDest) return;
+    var text = placeDest.name + (placeDest.address ? ", " + placeDest.address : "") +
+      "\nhttps://www.google.com/maps/search/?api=1&query=" +
+      placeDest.lat + "," + placeDest.lon;
+    function done(){ toast("Plaats gekopieerd — plak hem waar je wil."); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ toast(text); });
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { toast(text); }
+      ta.remove();
+    }
+  });
+}
+
 function setDestination(dest) {
   destination = dest;
   followMode = false;
@@ -1883,7 +2123,7 @@ function renderFavRow() {
       '</span><span class="flabel">' + esc(f.name) + "</span>";
     bindFavItem(b,
       function() {
-        setDestination({ name:f.name, address:f.address, lon:f.lon, lat:f.lat });
+        showPlaceSheet({ name:f.name, address:f.address, lon:f.lon, lat:f.lat });
       },
       function() {
         showActions(f.name, f.address || "", [
@@ -1898,6 +2138,17 @@ function renderFavRow() {
       });
     row.appendChild(b);
   });
+  var add = document.createElement("button");
+  add.className = "favItem";
+  add.setAttribute("aria-label", "Favoriet toevoegen");
+  add.innerHTML = '<span class="fic add">' + icon("plus") +
+    '</span><span class="flabel">Toevoegen</span>';
+  add.addEventListener("click", function() {
+    enterSearch();
+    showSavedPlaces();
+    $("searchInput").focus();
+  });
+  row.appendChild(add);
 }
 // Tik = actie, lang indrukken (600 ms) = menu, zoals Apple Maps
 function bindFavItem(btn, onTap, onLong) {
@@ -1968,7 +2219,7 @@ function renderSavedList() {
       '<span class="stxt"><span class="sname" style="display:block">' + esc(item.place.name) + "</span>" +
       '<span class="saddr" style="display:block">' + esc(item.place.address || "") + "</span></span>";
     div.addEventListener("click", function() {
-      setDestination({ name:item.place.name, address:item.place.address,
+      showPlaceSheet({ name:item.place.name, address:item.place.address,
                        lon:item.place.lon, lat:item.place.lat });
     });
     box.appendChild(div);
@@ -1997,9 +2248,18 @@ function renderChips(containerId) {
   CATEGORIES.forEach(function(cat) {
     var active = !!activeCategories[cat.id];
     var b = document.createElement("button");
-    b.className = "chip" + (active ? " selected" : "");
     b.setAttribute("aria-pressed", active ? "true" : "false");
-    b.innerHTML = icon(cat.ic) + "<span>" + esc(cat.label) + "</span>";
+    b.setAttribute("aria-label", cat.label + (active ? " uitzetten" : " tonen op kaart"));
+    if (containerId === "chipsRow") {
+      // Apple "Zoek in de buurt": gekleurde cirkel met label eronder
+      b.className = "catGridItem" + (active ? " selected" : "");
+      b.innerHTML = '<span class="cic" style="background:' + cat.color + '">' +
+        icon(cat.ic) + '<span class="cCheck">' + icon("check") + "</span></span>" +
+        '<span class="clabel">' + esc(cat.label) + "</span>";
+    } else {
+      b.className = "chip" + (active ? " selected" : "");
+      b.innerHTML = icon(cat.ic) + "<span>" + esc(cat.label) + "</span>";
+    }
     b.addEventListener("click", function() { toggleCategory(cat); });
     box.appendChild(b);
   });
@@ -2115,10 +2375,8 @@ function drawCategoryMarkers() {
       el.innerHTML = icon(entry.cat.ic);
       el.setAttribute("aria-label", item.name);
       el.addEventListener("click", function() {
-        showActions(item.name,
-          (item.address ? item.address + "\n" : "") + fmtDist(item.dist) + " van je vandaan",
-          [{ label:"Route hierheen", primary:true,
-             fn:function(){ chooseCategoryPlace(item); } }]);
+        showPlaceSheet({ name:item.name, address:item.address,
+                         lon:item.lon, lat:item.lat });
       });
       entry.markers.push(new mapboxgl.Marker({ element: el })
         .setLngLat([item.lon, item.lat]).addTo(map));
@@ -2143,7 +2401,7 @@ function chooseCategoryPlace(item) {
     return;
   }
   closeCategoryList();
-  setDestination(dest);
+  showPlaceSheet(dest);
 }
 
 function bindCategoryDrag() {
@@ -2310,10 +2568,11 @@ function renderAltRoutes() {
     div.className = "altRoute" + (i === selectedRoute ? " selected" : "");
     var arrival = new Date(Date.now() + r.duration * 1000);
     div.innerHTML = '<div><div class="dur"></div><div class="meta"></div></div><div class="meta"></div>';
-    div.querySelector(".dur").textContent = fmtDur(r.duration);
+    div.querySelector(".dur").innerHTML = esc(fmtDur(r.duration)) +
+      (i === 0 ? '<span class="fastBadge">Snelste route</span>' : "");
     var diffMin = Math.round((r.duration - routes[0].duration) / 60);
     div.querySelectorAll(".meta")[0].textContent =
-      fmtDist(r.distance) + (i === 0 ? " · snelste route"
+      fmtDist(r.distance) + (i === 0 ? ""
         : " · alternatief" + (diffMin > 0 ? " (+" + diffMin + " min)" : ""));
     div.querySelectorAll(".meta")[1].textContent =
       "aankomst " + arrival.toLocaleTimeString("nl-BE", { hour:"2-digit", minute:"2-digit" });
@@ -2354,14 +2613,26 @@ function layoutFloating() {
     }
   }
   var badges = $("speedBadges");
+  var bottomEl = navigating ? $("panelNav") : $("homeSheet");
+  var panelH = bottomEl ? bottomEl.getBoundingClientRect().height : 0;
+  var sign = $("streetSign");
+  if (sign && navigating && !sign.classList.contains("hidden")) {
+    sign.style.bottom = Math.round(panelH + 24) + "px";
+  }
   if (badges && !badges.classList.contains("hidden")) {
-    var bottomEl = navigating ? $("panelNav") : $("homeSheet");
-    var bottom = Math.round(bottomEl.getBoundingClientRect().height + 22);
+    var bottom = Math.round(panelH + (navigating ? 78 : 22));
     if (bottom !== lastBadgesBottom) {
       lastBadgesBottom = bottom;
       badges.style.bottom = bottom + "px";
     }
   }
+}
+function renderVoiceNavBtn() {
+  var btn = $("btnVoiceNav");
+  if (!btn) return;
+  btn.innerHTML = icon(store.voice ? "volume" : "volumeX");
+  btn.classList.toggle("active", !!store.voice);
+  btn.setAttribute("aria-label", store.voice ? "Stem uitzetten" : "Stem aanzetten");
 }
 function renderCenterBtn() {
   var btn = $("btnCenter");
@@ -2387,24 +2658,7 @@ function placeDroppedPin(lon, lat) {
         f.properties.place_formatted || dest.address;
     }
   }).catch(function(){}).then(function() {
-    showActions(dest.name, dest.address, [
-      { label:"Route hierheen", primary:true, fn:function(){ setDestination(dest); } },
-      { label:"Bewaar als favoriet", fn:function() {
-          store.favorites.unshift(dest);
-          saveStore(); renderFavRow(); renderSavedList();
-          toast("Bewaard als favoriet");
-        } },
-      { label:"Stel in als Thuis", fn:function() {
-          store.home = dest; saveStore(); renderFavRow(); renderSettings();
-          toast("Thuis ingesteld: " + dest.name);
-        } },
-      { label:"Stel in als Werk", fn:function() {
-          store.work = dest; saveStore(); renderFavRow(); renderSettings();
-          toast("Werk ingesteld: " + dest.name);
-        } }
-    ], function() {
-      if (destMarker && !destination) { destMarker.remove(); destMarker = null; }
-    });
+    showPlaceSheet(dest);
   });
 }
 function renderFavBtn() {
@@ -2463,6 +2717,9 @@ function startNavigation() {
   buildRouteSafetyData();
   $("navTopWrap").classList.remove("hidden");
   $("btnCatNav").classList.remove("hidden");
+  $("btnOverview").classList.remove("hidden");
+  $("btnVoiceNav").classList.remove("hidden");
+  renderVoiceNavBtn();
   showPanel("panelNav");
   layoutFloating();
   renderCenterBtn();
@@ -2484,6 +2741,9 @@ function stopNavigationState() {
   laneBarKey = "";
   $("navTopWrap").classList.add("hidden");
   $("btnCatNav").classList.add("hidden");
+  $("btnOverview").classList.add("hidden");
+  $("btnVoiceNav").classList.add("hidden");
+  $("streetSign").classList.add("hidden");
   layoutFloating();
   bridge({ action:"stopSpeaking" });
   updateSpeedBadges();
@@ -2582,6 +2842,16 @@ function navTick() {
     }
     renderLaneBar(distNext);
     renderJunctionWarn(distNext);
+    // Blauw straatnaambordje zoals Apple Maps: huidige straat
+    var curName = (navSteps[stepIndex - 1] && navSteps[stepIndex - 1].name) ||
+      shown.name || "";
+    var sign = $("streetSign");
+    if (curName) {
+      if (sign.textContent !== curName) sign.textContent = curName;
+      sign.classList.remove("hidden");
+    } else {
+      sign.classList.add("hidden");
+    }
     layoutFloating(); // bannerhoogte kan veranderen (rijstroken/chips)
   }
 
@@ -2932,6 +3202,33 @@ function showActions(title, text, actions, onCancel) {
 }
 
 /* ============ Instellingen ============ */
+function decorateSettings() {
+  // Apple-lijst: gekleurd icoonvierkantje links, chevron bij link-rijen.
+  var defs = [
+    ["layers", "#007aff"], ["sun", "#ff9500"],
+    ["volume", "#34c759"], ["route", "#007aff"], ["coffee", "#a2845e"],
+    ["camera", "#ff3b30"], ["alert", "#ff9500"], ["alert", "#ffcc00"],
+    ["phone", "#ff3b30"],
+    ["home", "#ff9500"], ["briefcase", "#007aff"],
+    ["gear", "#8e8e93"]
+  ];
+  var rows = $("settingsSheet").querySelectorAll(".setRow");
+  Array.prototype.forEach.call(rows, function(row, i) {
+    if (row.querySelector(".setIc")) return;
+    var d = defs[i] || ["gear", "#8e8e93"];
+    var ic = document.createElement("span");
+    ic.className = "setIc";
+    ic.style.background = d[1];
+    ic.innerHTML = icon(d[0]);
+    row.insertBefore(ic, row.firstChild);
+    if (row.querySelector(".linkBtn")) {
+      var ch = document.createElement("span");
+      ch.className = "setChevron";
+      ch.innerHTML = icon("chevRight");
+      row.appendChild(ch);
+    }
+  });
+}
 function renderSettings() {
   renderMapModeSegs();
   var seg = $("setLightSeg");
@@ -3004,6 +3301,19 @@ function bindButtons() {
   });
   $("btnCompass").addEventListener("click", function() {
     if (map) map.easeTo({ bearing:0, pitch:55, duration:700 });
+  });
+  $("btnOverview").addEventListener("click", function() {
+    if (!navigating) return;
+    navFollow = false;
+    renderCenterBtn();
+    fitRoute();
+    toast("Route-overzicht — tik op de locatieknop om weer te volgen.");
+  });
+  $("btnVoiceNav").addEventListener("click", function() {
+    store.voice = !store.voice;
+    saveStore(); renderVoiceNavBtn(); renderSettings();
+    if (!store.voice) bridge({ action:"stopSpeaking" });
+    toast(store.voice ? "Stem aan" : "Stem uit");
   });
   $("btnCatNav").addEventListener("click", function() {
     var ids = Object.keys(activeCategories);
@@ -3167,6 +3477,11 @@ function buildStaticUI() {
   $("btnCompass").setAttribute("aria-label", "Noord boven");
   $("btnCatNav").innerHTML = icon("bolt");
   $("btnCatNav").setAttribute("aria-label", "Onderweg zoeken");
+  $("btnOverview").innerHTML = icon("route");
+  $("btnOverview").setAttribute("aria-label", "Route-overzicht");
+  renderVoiceNavBtn();
+  bindPlaceSheet();
+  decorateSettings();
   $("btnLayers").innerHTML = icon("layers");
   $("btnLayers").setAttribute("aria-label", "Kaart: 3D of satelliet");
   $("thumb3d").innerHTML = icon("home");
