@@ -1,11 +1,34 @@
 # 👑 Aman Navigatie (iOS)
 
 Amaŋs persoonlijke navigatie-app voor iPhone, met de mooie Mapbox Standard
-3D-kaart (zachte beige gebouwen, bomen en landmarks), Nederlandse interface,
-zoeken naar bestemmingen, routes met verkeer en alternatieven, gesproken
-Nederlandse aanwijzingen, snelheid, resterende tijd/afstand, aankomsttijd,
-automatische herberekening, favorieten en recente bestemmingen, en een
-vrij-rijden/volgmodus.
+3D-kaart (zachte beige gebouwen, bomen en landmarks) en een rustige,
+overzichtelijke Nederlandse interface (licht overdag, donker bij schemer/nacht).
+
+Functies:
+
+- Zoeken naar bestemmingen, routes met verkeer en alternatieven (de gekozen
+  route kleurt mee met de verkeersdrukte: oranje/rood bij file), gesproken
+  Nederlandse aanwijzingen, resterende tijd/afstand, aankomsttijd en
+  automatische herberekening.
+- **Thuis / Werk**: twee snelknoppen bovenaan. Eén keer instellen (tikken en
+  adres kiezen), daarna start één tik direct de navigatie ernaartoe.
+  Wijzigen/verwijderen via het potloodje, lang indrukken of Instellingen.
+- **Categorieën in de buurt**: laadpalen, tankstations, parkeren,
+  supermarkt, restaurant en apotheek — gesorteerd op afstand, met markers
+  op de kaart. Ook tijdens het navigeren te openen (bliksemknop rechts),
+  bijvoorbeeld om onderweg een laadpaal te zoeken.
+- **Snelheid + snelheidslimiet**: ronde badges linksonder tijdens navigatie
+  en vrij rijden. De limiet komt uit de routegegevens van Mapbox en wordt
+  als verkeersbord getoond; onbekend betekent geen bord (er wordt nooit
+  geraden). Rijd je harder dan de limiet, dan kleurt je snelheid rood.
+- **Flitsers**: vaste flitspalen uit OpenStreetMap als rode markers op de
+  kaart, met beeld- en stemwaarschuwing als er een op je route ligt
+  (“Flitser over 300 m”). Aan/uit te zetten in Instellingen.
+  Let op: OpenStreetMap kan onvolledig of verouderd zijn; mobiele
+  controles en trajectcontroles staan er niet in.
+- Favorieten en recente bestemmingen in een uitklapbaar onderpaneel,
+  vrij-rijden/volgmodus, kompas (noord boven), lichtstand
+  automatisch/dag/schemer/nacht en stem aan/uit in Instellingen.
 
 De app is een native Swift-shell (GPS via CoreLocation, stem via
 AVSpeechSynthesizer) rond een meegeleverde web-app met Mapbox GL JS.
@@ -61,9 +84,10 @@ tijdens het ondertekenen in je tool.
 3. De 3D-kaart opent rond je locatie. Zoek een bestemming, kies een
    route en tik op **Start navigatie**.
 
-Via ⚙️ kun je later een andere token invoeren. Met ☀️/🌇/🌙/🕐 wissel je
-de lichtstand (dag, schemer, nacht, automatisch) en met 🔊 zet je de
-gesproken aanwijzingen aan of uit.
+Via de tandwielknop (Instellingen) kun je later een andere token invoeren,
+de lichtstand kiezen (automatisch, dag, schemer, nacht), de gesproken
+aanwijzingen en flitserwaarschuwingen aan/uit zetten en je thuis- en
+werkadres wijzigen.
 
 ## Lokaal bouwen (optioneel, met Mac)
 
