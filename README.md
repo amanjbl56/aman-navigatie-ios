@@ -26,6 +26,48 @@ Functies:
   (“Flitser over 300 m”). Aan/uit te zetten in Instellingen.
   Let op: OpenStreetMap kan onvolledig of verouderd zijn; mobiele
   controles en trajectcontroles staan er niet in.
+- **Rijstrookbegeleiding**: binnen 500 m van een manoeuvre toont de banner
+  de rijstroken met pijlen; de juiste stroken lichten blauw op. Alleen
+  waar Mapbox die data heeft — anders blijft de balk netjes weg.
+- **Verkeerslichten en kruispunten**: de banner meldt een verkeerslicht,
+  stopbord, voorrang verlenen of spoorwegovergang op je route, met
+  afstand (spoorwegovergang ook met stem). De app toont alleen dát er
+  een verkeerslicht is, niet of het rood of groen is. Verkeerslichten
+  staan ook als amber stippen op de kaart (OpenStreetMap, aan/uit in
+  Instellingen).
+- **Altijd de nieuwste route**: routes worden bij elke start,
+  herberekening en thuis/werk/categorie-start vers opgehaald bij Mapbox
+  (driving-traffic, nooit uit cache; er worden geen routes opgeslagen).
+  Tijdens het navigeren controleert de app elke 3 minuten — en direct
+  als je terugkeert in de app — of er een duidelijk snellere route is
+  (minstens 2 minuten én 5% sneller). Zo ja, dan schakelt hij automatisch
+  over met een melding in beeld en met stem (niet vlak voor een
+  manoeuvre). Anders worden aankomsttijd en verkeerskleuren stil
+  bijgewerkt. In de onderbalk zie je “route bijgewerkt om HH:MM”.
+  Aan/uit te zetten in Instellingen (“Automatisch snellere route”).
+  Ook de kaart zelf is actueel: Mapbox Standard levert altijd de
+  nieuwste kaarttegels.
+- **Extra veiligheid**:
+  - Stem waarschuwt als je meer dan 5 km/u te hard rijdt
+    (“Je rijdt te hard, maximum is …”), maximaal 1× per 2 minuten.
+  - Scherpe-bocht-waarschuwing in beeld en met stem bij hogere snelheid
+    op snellere wegen.
+  - Pauzeherinnering na 2 uur onafgebroken rijden, met knop om een
+    parkeerplaats te zoeken.
+  - Weerchip op het startscherm (Open-Meteo, geen sleutel nodig) en
+    waarschuwing bij kans op gladheid, zware regen of onweer.
+  - SOS-knop (startscherm en Instellingen): bel 112 na bevestiging of
+    kopieer je locatie om te delen. Er wordt nooit automatisch gebeld.
+  Alle veiligheidsfuncties zijn apart aan/uit te zetten in Instellingen
+  en falen stil als een datadienst onbereikbaar is — de navigatie zelf
+  blijft altijd werken.
+- **Kaartmodus 3D of Satelliet**: kies op het startscherm, in
+  Instellingen of met de lagenknop rechts (ook tijdens het navigeren).
+  3D is de Mapbox Standard-kaart met gebouwen en lichtstanden;
+  Satelliet is satellietbeeld met wegen en labels, met extra
+  contrastrijke routelijn. Route, markers en navigatie lopen tijdens
+  het wisselen gewoon door. Je keuze wordt onthouden; 3D is de
+  standaard. De lichtstand geldt alleen voor de 3D-kaart.
 - Favorieten en recente bestemmingen in een uitklapbaar onderpaneel,
   vrij-rijden/volgmodus, kompas (noord boven), lichtstand
   automatisch/dag/schemer/nacht en stem aan/uit in Instellingen.

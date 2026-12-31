@@ -7,7 +7,7 @@ import AVFoundation
 /// Verantwoordelijk voor: GPS-locatie (CoreLocation), gesproken aanwijzingen
 /// (AVSpeechSynthesizer, Nederlands), scherm wakker houden tijdens navigatie
 /// en persistente opslag (token/favorieten) in UserDefaults.
-final class ViewController: UIViewController, WKScriptMessageHandler, CLLocationManagerDelegate {
+final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, CLLocationManagerDelegate {
 
     private var webView: WKWebView!
     private let locationManager = CLLocationManager()
@@ -26,6 +26,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler, CLLocation
         controller.addUserScript(makeBootstrapScript())
 
         webView = WKWebView(frame: view.bounds, configuration: config)
+        webView.navigationDelegate = self
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -79,9 +80,31 @@ final class ViewController: UIViewController, WKScriptMessageHandler, CLLocation
         case "keepAwake":
             let on = (body["on"] as? Bool) ?? false
             UIApplication.shared.isIdleTimerDisabled = on
+        case "call":
+            // SOS: alleen bellen na expliciete tik + bevestiging in de web-app.
+            // Alleen cijfers toestaan, zodat hier nooit iets anders kan gebeuren.
+            if let number = body["number"] as? String,
+               !number.isEmpty,
+               number.allSatisfy({ $0.isNumber }),
+               let url = URL(string: "tel://\(number)") {
+                UIApplication.shared.open(url)
+            }
         default:
             break
         }
+    }
+
+    // tel:-links (SOS-fallback in de web-app) buiten de webview openen.
+    func webView(_ webView: WKWebView,
+                 decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let url = navigationAction.request.url,
+           let scheme = url.scheme, ["tel", "sms", "mailto"].contains(scheme) {
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
     }
 
     private func speak(_ text: String) {
