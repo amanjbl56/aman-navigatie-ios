@@ -43,11 +43,17 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
 
         locationManager.delegate = self
         locationManager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
-        locationManager.distanceFilter = 3
+        locationManager.distanceFilter = kCLDistanceFilterNone
         locationManager.activityType = .automotiveNavigation
+        locationManager.pausesLocationUpdatesAutomatically = false
         locationManager.requestWhenInUseAuthorization()
         locationManager.startUpdatingLocation()
         locationManager.startUpdatingHeading()
+        // Laatst bekende locatie meteen sturen zodat de kaart direct
+        // op de juiste plek staat, ook als een verse GPS-fix even duurt.
+        if let cached = locationManager.location {
+            sendLocation(cached)
+        }
     }
 
     // MARK: - Bootstrap: opgeslagen gegevens (token, favorieten) injecteren
@@ -119,6 +125,10 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let loc = locations.last else { return }
+        sendLocation(loc)
+    }
+
+    private func sendLocation(_ loc: CLLocation) {
         let speedKmh = loc.speed >= 0 ? loc.speed * 3.6 : 0
         let heading = loc.course >= 0 ? loc.course : -1
         let js = """
@@ -137,7 +147,28 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
                          didChangeAuthorization status: CLAuthorizationStatus) {
         if status == .authorizedWhenInUse || status == .authorizedAlways {
             locationManager.startUpdatingLocation()
+            if let cached = manager.location {
+                sendLocation(cached)
+            }
+            if manager.accuracyAuthorization == .reducedAccuracy {
+                sendLocationError("reduced")
+            }
+        } else if status == .denied || status == .restricted {
+            sendLocationError("denied")
         }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        if let clError = error as? CLError, clError.code == .denied {
+            sendLocationError("denied")
+        } else {
+            sendLocationError("unavailable")
+        }
+    }
+
+    private func sendLocationError(_ status: String) {
+        let js = "window.__nativeLocationError && window.__nativeLocationError({status: '\(status)'});"
+        webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }

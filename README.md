@@ -1,8 +1,13 @@
 # 👑 Aman Navigatie (iOS)
 
-Amaŋs persoonlijke navigatie-app voor iPhone, met de mooie Mapbox Standard
-3D-kaart (zachte beige gebouwen, bomen en landmarks) en een rustige,
-overzichtelijke Nederlandse interface (licht overdag, donker bij schemer/nacht).
+Amaŋs persoonlijke navigatie-app voor iPhone (versie 4.0), met de mooie
+Mapbox Standard 3D-kaart (zachte beige gebouwen, bomen en landmarks) en een
+rustige Nederlandse interface zoals Apple Maps: het beginscherm is bijna
+alleen de kaart, met onderaan een sleepbare sheet (ingeklapt = alleen de
+zoekbalk, half = favorieten + categorieën, groot = ook recent en vrij
+rijden). Licht overdag, donker bij schemer/nacht. Alle voorkeuren staan
+op één plek: de tandwielknop naast de zoekbalk opent Instellingen met
+groepen Kaart, Navigatie, Veiligheid, Plaatsen, Account en Info.
 
 Functies:
 
@@ -10,19 +15,25 @@ Functies:
   route kleurt mee met de verkeersdrukte: oranje/rood bij file), gesproken
   Nederlandse aanwijzingen, resterende tijd/afstand, aankomsttijd en
   automatische herberekening.
-- **Thuis / Werk**: twee snelknoppen bovenaan. Eén keer instellen (tikken en
-  adres kiezen), daarna start één tik direct de navigatie ernaartoe.
-  Wijzigen/verwijderen via het potloodje, lang indrukken of Instellingen.
+- **Thuis / Werk / favorieten**: ronde iconen in de sheet, zoals Apple
+  Maps. Eén keer instellen (tikken en adres kiezen), daarna start één tik
+  direct de navigatie ernaartoe. Lang indrukken geeft een menu
+  (wijzigen/verwijderen); kan ook via Instellingen → Plaatsen.
+- **Lang indrukken op de kaart** plaatst een pin met acties: route
+  hierheen, bewaar als favoriet, of stel in als Thuis/Werk.
 - **Categorieën in de buurt**: laadpalen, tankstations, parkeren,
   supermarkt, restaurant en apotheek — gesorteerd op afstand, met markers
   op de kaart. Ook tijdens het navigeren te openen (bliksemknop rechts),
-  bijvoorbeeld om onderweg een laadpaal te zoeken.
+  bijvoorbeeld om onderweg een laadpaal te zoeken. Sluiten kan met de
+  ×-knop, de terugknop, nogmaals op dezelfde categorie tikken of de
+  sheet naar beneden slepen; de markers verdwijnen dan van de kaart.
 - **Snelheid + snelheidslimiet**: ronde badges linksonder tijdens navigatie
   en vrij rijden. De limiet komt uit de routegegevens van Mapbox en wordt
   als verkeersbord getoond; onbekend betekent geen bord (er wordt nooit
   geraden). Rijd je harder dan de limiet, dan kleurt je snelheid rood.
-- **Flitsers**: vaste flitspalen uit OpenStreetMap als rode markers op de
-  kaart, met beeld- en stemwaarschuwing als er een op je route ligt
+- **Flitsers**: vaste flitspalen uit OpenStreetMap als herkenbaar
+  camera-icoon (witte camera op rode badge) op de kaart, met beeld- en
+  stemwaarschuwing als er een op je route ligt
   (“Flitser over 300 m”). Aan/uit te zetten in Instellingen.
   Let op: OpenStreetMap kan onvolledig of verouderd zijn; mobiele
   controles en trajectcontroles staan er niet in.
@@ -33,8 +44,8 @@ Functies:
   stopbord, voorrang verlenen of spoorwegovergang op je route, met
   afstand (spoorwegovergang ook met stem). De app toont alleen dát er
   een verkeerslicht is, niet of het rood of groen is. Verkeerslichten
-  staan ook als amber stippen op de kaart (OpenStreetMap, aan/uit in
-  Instellingen).
+  staan ook als klein verkeerslicht-icoon op de kaart (OpenStreetMap,
+  aan/uit in Instellingen).
 - **Altijd de nieuwste route**: routes worden bij elke start,
   herberekening en thuis/werk/categorie-start vers opgehaald bij Mapbox
   (driving-traffic, nooit uit cache; er worden geen routes opgeslagen).
@@ -56,21 +67,25 @@ Functies:
     parkeerplaats te zoeken.
   - Weerchip op het startscherm (Open-Meteo, geen sleutel nodig) en
     waarschuwing bij kans op gladheid, zware regen of onweer.
-  - SOS-knop (startscherm en Instellingen): bel 112 na bevestiging of
+  - SOS (Instellingen → Veiligheid, en onderaan in de grote sheet):
+    bel 112 na bevestiging of
     kopieer je locatie om te delen. Er wordt nooit automatisch gebeld.
   Alle veiligheidsfuncties zijn apart aan/uit te zetten in Instellingen
   en falen stil als een datadienst onbereikbaar is — de navigatie zelf
   blijft altijd werken.
-- **Kaartmodus 3D of Satelliet**: kies op het startscherm, in
-  Instellingen of met de lagenknop rechts (ook tijdens het navigeren).
+- **Kaartmodus 3D of Satelliet**: kies met de lagenknop rechts op de
+  kaart (kleine popover met twee opties, ook tijdens het navigeren) of
+  in Instellingen → Kaart.
   3D is de Mapbox Standard-kaart met gebouwen en lichtstanden;
   Satelliet is satellietbeeld met wegen en labels, met extra
   contrastrijke routelijn. Route, markers en navigatie lopen tijdens
   het wisselen gewoon door. Je keuze wordt onthouden; 3D is de
   standaard. De lichtstand geldt alleen voor de 3D-kaart.
-- Favorieten en recente bestemmingen in een uitklapbaar onderpaneel,
-  vrij-rijden/volgmodus, kompas (noord boven), lichtstand
-  automatisch/dag/schemer/nacht en stem aan/uit in Instellingen.
+- Favorieten en recente bestemmingen in de sheet, vrij-rijden/volgmodus,
+  kompas (verschijnt als de kaart gedraaid is), tijdens navigatie de
+  kaart even verschuiven om vooruit te kijken (locatieknop volgt weer),
+  vriendelijk aankomstscherm, lichtstand automatisch/dag/schemer/nacht
+  en alle schakelaars in Instellingen.
 
 De app is een native Swift-shell (GPS via CoreLocation, stem via
 AVSpeechSynthesizer) rond een meegeleverde web-app met Mapbox GL JS.
@@ -123,13 +138,14 @@ tijdens het ondertekenen in je tool.
 1. Open de app en sta locatiegebruik toe (“Bij gebruik van de app”).
 2. Plak je publieke Mapbox-token (begint met `pk.`, te vinden op
    account.mapbox.com onder “Access tokens” → *Default public token*).
-3. De 3D-kaart opent rond je locatie. Zoek een bestemming, kies een
-   route en tik op **Start navigatie**.
+3. De 3D-kaart opent rond je locatie. Sleep de sheet onderaan omhoog of
+   tik in de zoekbalk, zoek een bestemming, kies een route en tik op
+   **Start navigatie**.
 
-Via de tandwielknop (Instellingen) kun je later een andere token invoeren,
-de lichtstand kiezen (automatisch, dag, schemer, nacht), de gesproken
-aanwijzingen en flitserwaarschuwingen aan/uit zetten en je thuis- en
-werkadres wijzigen.
+Via de tandwielknop naast de zoekbalk (Instellingen) staan alle
+voorkeuren op één plek: kaartmodus en lichtstand, stem en route-opties,
+veiligheidsfuncties, thuis/werk, je Mapbox-token en info (met
+versienummer).
 
 ## Lokaal bouwen (optioneel, met Mac)
 
