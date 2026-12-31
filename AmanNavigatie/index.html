@@ -1207,7 +1207,7 @@ function doSearch(q) {
   var url = "https://api.mapbox.com/search/searchbox/v1/suggest?q=" + encodeURIComponent(q) +
     "&access_token=" + encodeURIComponent(store.token) +
     "&session_token=" + searchSession +
-    "&language=nl&country=be,nl&limit=8" +
+    "&language=nl&limit=8" +
     (userPos ? "&proximity=" + userPos.lon + "," + userPos.lat : "");
   fetch(url).then(function(r){ return r.json(); }).then(function(data) {
     var suggestions = (data && data.suggestions) || [];
@@ -1400,7 +1400,7 @@ function openCategory(cat) {
   var url = "https://api.mapbox.com/search/searchbox/v1/category/" +
     encodeURIComponent(cat.id) +
     "?access_token=" + encodeURIComponent(store.token) +
-    "&language=nl&limit=15&country=be,nl" +
+    "&language=nl&limit=15" +
     (center ? "&proximity=" + center[0] + "," + center[1] : "");
   fetch(url).then(function(r){ return r.json(); }).then(function(data) {
     var features = (data && data.features) || [];
