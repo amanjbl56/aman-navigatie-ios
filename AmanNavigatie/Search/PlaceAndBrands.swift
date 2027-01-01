@@ -1,0 +1,153 @@
+import SwiftUI
+
+/// Plaatskaart zoals Apple Maps.
+struct PlaceCardView: View {
+    @ObservedObject var model: AppModel
+    let place: Place
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(place.name).font(.title2.bold())
+                    if !place.address.isEmpty {
+                        Text(place.address).foregroundStyle(.secondary)
+                    }
+                    if let distance = place.distance(from: model.location.coordinate) {
+                        Text(Format.distance(distance, units: model.store.settings.units) + " van hier")
+                            .font(.subheadline).foregroundStyle(.blue)
+                    }
+                }
+                Spacer()
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 28))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Button {
+                model.haptic(.medium)
+                dismiss()
+                model.planRoute(to: place)
+            } label: {
+                Label("Route", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+            }
+            .buttonStyle(.borderedProminent)
+
+            HStack(spacing: 10) {
+                actionButton(
+                    symbol: model.store.isFavorite(place) ? "star.fill" : "star",
+                    label: model.store.isFavorite(place) ? "Bewaard" : "Bewaar") {
+                        model.store.toggleFavorite(place)
+                    }
+                actionButton(symbol: "house.fill", label: "Thuis") {
+                    model.store.home = place
+                    model.showToast("Thuis ingesteld.")
+                }
+                actionButton(symbol: "briefcase.fill", label: "Werk") {
+                    model.store.work = place
+                    model.showToast("Werk ingesteld.")
+                }
+                actionButton(symbol: "square.and.arrow.up", label: "Deel") {
+                    UIPasteboard.general.string =
+                        "\(place.name) — https://maps.apple.com/?q=\(place.latitude),\(place.longitude)"
+                    model.showToast("Gekopieerd om te delen.")
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+    }
+
+    private func actionButton(symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            model.haptic()
+            action()
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
+                Text(label).font(.caption)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 62)
+            .background(Color(.secondarySystemFill),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Winkelmerk-filter: meerdere merken tegelijk aan/uit, alleen markers.
+struct BrandFilterView: View {
+    @ObservedObject var model: AppModel
+    @State private var query = ""
+    @Environment(\.dismiss) private var dismiss
+
+    private var filtered: [BrandDef] {
+        query.isEmpty ? Brands.all
+            : Brands.all.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !model.store.activeBrands.isEmpty {
+                    Section {
+                        Button("Alles wissen (\(model.store.activeBrands.count) actief)",
+                               role: .destructive) {
+                            model.clearBrands()
+                        }
+                    }
+                }
+                ForEach(Brands.groups, id: \.self) { group in
+                    let brands = filtered.filter { $0.group == group }
+                    if !brands.isEmpty {
+                        Section(group) {
+                            ForEach(brands) { brand in
+                                brandRow(brand)
+                            }
+                        }
+                    }
+                }
+            }
+            .searchable(text: $query, prompt: "Zoek een winkel")
+            .navigationTitle("Winkels")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Klaar") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func brandRow(_ brand: BrandDef) -> some View {
+        let active = model.store.activeBrands.contains(brand.name)
+        return Button {
+            model.toggleBrand(brand)
+        } label: {
+            HStack(spacing: 13) {
+                ZStack {
+                    Circle().fill(brand.color.gradient)
+                    Text(brand.initial)
+                        .font(.headline.bold())
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 40, height: 40)
+                Text(brand.name).foregroundStyle(.primary)
+                Spacer()
+                if active {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.accentColor)
+                        .font(.system(size: 22))
+                }
+            }
+        }
+    }
+}

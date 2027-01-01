@@ -1,0 +1,484 @@
+import SwiftUI
+import Combine
+import MapboxMaps
+import CoreLocation
+
+/// Native Mapbox-kaart (Maps SDK v11) in SwiftUI.
+/// Stijl: Mapbox Standard 3D of Standard Satellite — native gerenderd,
+/// dus satelliet werkt echt. Eigen lagen (route, flitsers, verkeerslichten)
+/// als GeoJSON-lagen met slot "top", markers als PointAnnotations.
+struct MapController: UIViewRepresentable {
+    @ObservedObject var model: AppModel
+
+    func makeCoordinator() -> Coordinator { Coordinator(model: model) }
+
+    func makeUIView(context: Context) -> MapView {
+        MapboxOptions.accessToken = model.store.token
+        let center = model.location.coordinate
+            ?? CLLocationCoordinate2D(latitude: 51.2194, longitude: 4.4025) // Antwerpen
+        let options = MapInitOptions(
+            cameraOptions: CameraOptions(center: center, zoom: 15, bearing: 0, pitch: 45),
+            styleURI: model.store.settings.mapMode == .satellite
+                ? StyleURI(rawValue: "mapbox://styles/mapbox/standard-satellite")!
+                : .standard)
+        let mapView = MapView(frame: .zero, mapInitOptions: options)
+        context.coordinator.attach(mapView)
+        return mapView
+    }
+
+    func updateUIView(_ mapView: MapView, context: Context) {
+        context.coordinator.sync(mapView)
+    }
+
+    // MARK: - Coordinator
+
+    @MainActor
+    final class Coordinator: NSObject, AnnotationInteractionDelegate, GestureManagerDelegate {
+        private let model: AppModel
+        private weak var mapView: MapView?
+        private var pointManager: PointAnnotationManager?
+        private var styleLoaded = false
+        private var lastStyleMode: MapMode?
+        private var lastLightPreset: String?
+        private var lastMarkers: [MapMarker] = []
+        private var lastCameras: [CLLocationCoordinate2D] = []
+        private var lastLights: [CLLocationCoordinate2D] = []
+        private var lastToken: String = ""
+        private var cancelables: Set<AnyCancellable> = []
+
+        init(model: AppModel) { self.model = model }
+
+        func attach(_ mapView: MapView) {
+            self.mapView = mapView
+            lastToken = model.store.token
+            lastStyleMode = model.store.settings.mapMode
+
+            mapView.ornaments.options.scaleBar.visibility = .hidden
+            mapView.ornaments.options.compass.visibility = .hidden
+            mapView.ornaments.options.logo.margins = CGPoint(x: 10, y: 10)
+            mapView.ornaments.options.attributionButton.margins = CGPoint(x: 10, y: 10)
+
+            mapView.location.options.puckType = .puck2D(Puck2DConfiguration(showsAccuracyRing: true))
+            mapView.location.options.puckBearingEnabled = true
+            mapView.location.options.puckBearing = .course
+
+            mapView.gestures.delegate = self
+            mapView.gestures.options.pitchEnabled = true
+            mapView.gestures.options.rotateEnabled = true
+
+            pointManager = mapView.annotations.makePointAnnotationManager()
+            pointManager?.delegate = self
+
+            // Lang indrukken = pin plaatsen.
+            let longPress = UILongPressGestureRecognizer(
+                target: self, action: #selector(handleLongPress(_:)))
+            longPress.minimumPressDuration = 0.55
+            mapView.addGestureRecognizer(longPress)
+
+            mapView.mapboxMap.onStyleLoaded.observe { [weak self] _ in
+                Task { @MainActor in self?.styleDidLoad() }
+            }.store(in: &cancelables)
+            mapView.mapboxMap.onMapLoadingError.observe { [weak self] event in
+                Task { @MainActor in
+                    self?.model.lastMapError = "\(event.type): \(event.message)"
+                    if self?.model.store.settings.mapMode == .satellite {
+                        self?.model.satelliteStatus = "Fout: \(event.message)"
+                    }
+                }
+            }.store(in: &cancelables)
+            mapView.mapboxMap.onCameraChanged.observe { [weak self] event in
+                Task { @MainActor in
+                    self?.model.mapBearing = event.cameraState.bearing
+                }
+            }.store(in: &cancelables)
+
+            model.mapCommand = { [weak self] command in self?.handle(command) }
+        }
+
+        // MARK: Stijl
+
+        private func styleDidLoad() {
+            guard let mapView else { return }
+            styleLoaded = true
+            applyLightPreset()
+            addCustomLayers(to: mapView)
+            lastMarkers = []
+            lastCameras = []
+            lastLights = []
+            syncMarkers(mapView)
+            syncSafetyLayers(mapView)
+            if model.store.settings.mapMode == .satellite {
+                model.satelliteStatus = "Werkt (Standard Satellite, native SDK)"
+            }
+            // Route opnieuw tekenen na stijlwissel.
+            if model.navigating, let route = model.activeRoute {
+                drawRoutes([route], selected: 0, overview: false)
+            } else if !model.routeOptions.isEmpty {
+                drawRoutes(model.routeOptions, selected: model.selectedRouteIndex, overview: true)
+            }
+        }
+
+        private func applyLightPreset() {
+            guard let mapView, styleLoaded else { return }
+            let preset = model.store.settings.light.preset
+            guard preset != lastLightPreset else { return }
+            lastLightPreset = preset
+            try? mapView.mapboxMap.setStyleImportConfigProperty(
+                for: "basemap", config: "lightPreset", value: preset)
+        }
+
+        private func addCustomLayers(to mapView: MapView) {
+            let map = mapView.mapboxMap
+            // Iconen voor flitsers/verkeerslichten.
+            if let camera = MarkerImage.camera() {
+                try? map.addImage(camera, id: "aman-camera")
+            }
+            if let light = MarkerImage.trafficLight() {
+                try? map.addImage(light, id: "aman-traffic-light")
+            }
+            // Route-bron + lagen.
+            if !map.sourceExists(withId: "aman-route") {
+                var source = GeoJSONSource(id: "aman-route")
+                source.data = .featureCollection(FeatureCollection(features: []))
+                try? map.addSource(source)
+                var casing = LineLayer(id: "aman-route-casing", source: "aman-route")
+                casing.slot = "top"
+                casing.lineColor = .constant(StyleColor(.white))
+                casing.lineWidth = .expression(Exp(.interpolate) {
+                    Exp(.linear); Exp(.zoom); 10; 7; 16; 13; 19; 18
+                })
+                casing.lineCap = .constant(.round)
+                casing.lineJoin = .constant(.round)
+                try? map.addLayer(casing)
+                var line = LineLayer(id: "aman-route-line", source: "aman-route")
+                line.slot = "top"
+                line.lineColor = .expression(Exp(.get) { "color" })
+                line.lineWidth = .expression(Exp(.interpolate) {
+                    Exp(.linear); Exp(.zoom); 10; 5; 16; 10; 19; 14
+                })
+                line.lineCap = .constant(.round)
+                line.lineJoin = .constant(.round)
+                line.lineOpacity = .expression(Exp(.get) { "opacity" })
+                try? map.addLayer(line)
+            }
+            // Veiligheidsbronnen.
+            for (sourceId, layerId, image) in [
+                ("aman-cameras", "aman-cameras-layer", "aman-camera"),
+                ("aman-lights", "aman-lights-layer", "aman-traffic-light"),
+            ] where !map.sourceExists(withId: sourceId) {
+                var source = GeoJSONSource(id: sourceId)
+                source.data = .featureCollection(FeatureCollection(features: []))
+                try? map.addSource(source)
+                var layer = SymbolLayer(id: layerId, source: sourceId)
+                layer.slot = "top"
+                layer.iconImage = .constant(.name(image))
+                layer.iconSize = .expression(Exp(.interpolate) {
+                    Exp(.linear); Exp(.zoom); 12; 0.55; 16; 0.9; 19; 1.1
+                })
+                layer.iconAllowOverlap = .constant(true)
+                layer.minZoom = layerId.contains("lights") ? 13.5 : 11
+                try? map.addLayer(layer)
+            }
+        }
+
+        // MARK: Sync vanuit SwiftUI
+
+        func sync(_ mapView: MapView) {
+            // Token gewijzigd → SDK opnieuw instellen en stijl herladen.
+            if model.store.token != lastToken {
+                lastToken = model.store.token
+                MapboxOptions.accessToken = model.store.token
+                styleLoaded = false
+                mapView.mapboxMap.loadStyle(currentStyleURI())
+            }
+            // Kaartmodus gewijzigd.
+            if model.store.settings.mapMode != lastStyleMode {
+                lastStyleMode = model.store.settings.mapMode
+                styleLoaded = false
+                lastLightPreset = nil
+                mapView.mapboxMap.loadStyle(currentStyleURI())
+            }
+            applyLightPreset()
+            syncMarkers(mapView)
+            syncSafetyLayers(mapView)
+            followCamera(mapView)
+        }
+
+        private func currentStyleURI() -> StyleURI {
+            model.store.settings.mapMode == .satellite
+                ? StyleURI(rawValue: "mapbox://styles/mapbox/standard-satellite")!
+                : .standard
+        }
+
+        private func syncMarkers(_ mapView: MapView) {
+            guard model.markers != lastMarkers, let pointManager else { return }
+            lastMarkers = model.markers
+            pointManager.annotations = model.markers.compactMap { marker in
+                guard let image = MarkerImage.badge(symbol: marker.symbol,
+                                                    color: UIColor(marker.color),
+                                                    initial: marker.initial) else { return nil }
+                var annotation = PointAnnotation(id: marker.id, coordinate: marker.place.coordinate)
+                annotation.image = .init(image: image, name: "marker-\(marker.kind)")
+                annotation.iconAnchor = .bottom
+                annotation.customData = ["placeId": .string(marker.place.id)]
+                return annotation
+            }
+        }
+
+        private func syncSafetyLayers(_ mapView: MapView) {
+            guard styleLoaded else { return }
+            if model.cameras != lastCameras {
+                lastCameras = model.cameras
+                updatePoints(source: "aman-cameras", coordinates: model.cameras)
+            }
+            if model.trafficLights != lastLights {
+                lastLights = model.trafficLights
+                updatePoints(source: "aman-lights", coordinates: model.trafficLights)
+            }
+        }
+
+        private func updatePoints(source: String, coordinates: [CLLocationCoordinate2D]) {
+            guard let mapView, mapView.mapboxMap.sourceExists(withId: source) else { return }
+            let features = coordinates.map { Feature(geometry: .point(Point($0))) }
+            mapView.mapboxMap.updateGeoJSONSource(
+                withId: source, data: .featureCollection(FeatureCollection(features: features)))
+        }
+
+        // MARK: Camera volgen
+
+        private func followCamera(_ mapView: MapView) {
+            guard model.following, model.navigating || model.freeDriving,
+                  let coordinate = model.location.coordinate else { return }
+            let headingUp = model.store.settings.orientation == .heading
+            let bearing = headingUp && model.location.course >= 0
+                ? model.location.course : (headingUp ? model.location.heading : 0)
+            let camera = CameraOptions(
+                center: coordinate,
+                padding: UIEdgeInsets(top: 180, left: 0, bottom: 220, right: 0),
+                zoom: model.location.speedKmh > 80 ? 15.5 : 17,
+                bearing: bearing >= 0 ? bearing : 0,
+                pitch: 55)
+            mapView.camera.ease(to: camera, duration: 0.9)
+        }
+
+        // MARK: Opdrachten
+
+        private func handle(_ command: MapCommand) {
+            guard let mapView else { return }
+            switch command {
+            case .showRoutes(let options, let selected):
+                drawRoutes(options, selected: selected, overview: true)
+            case .clearRoutes:
+                updateRouteFeatures([])
+            case .startNavigation(let route):
+                drawRoutes([route], selected: 0, overview: false)
+                model.following = true
+                followCamera(mapView)
+            case .stopNavigation:
+                updateRouteFeatures([])
+            case .freeDrive:
+                model.following = true
+                followCamera(mapView)
+            case .centerOnUser:
+                model.following = true
+                if model.navigating || model.freeDriving {
+                    followCamera(mapView)
+                } else if let coordinate = model.location.coordinate {
+                    mapView.camera.ease(
+                        to: CameraOptions(center: coordinate, zoom: 16, bearing: 0, pitch: 45),
+                        duration: 0.8)
+                }
+            case .overview:
+                if let route = model.activeRoute {
+                    model.following = false
+                    fit(coordinates: route.coordinates)
+                }
+            }
+        }
+
+        private func drawRoutes(_ options: [RouteOption], selected: Int, overview: Bool) {
+            var features: [Feature] = []
+            for (index, route) in options.enumerated() {
+                let isSelected = index == selected
+                if isSelected && !route.congestion.isEmpty {
+                    // Verkeerskleuren per segment.
+                    var segmentStart = 0
+                    var currentColor = congestionColor(route.congestion.first ?? nil)
+                    for i in 1..<route.coordinates.count {
+                        let color = congestionColor(
+                            i - 1 < route.congestion.count ? route.congestion[i - 1] : nil)
+                        if color != currentColor || i == route.coordinates.count - 1 {
+                            let slice = Array(route.coordinates[segmentStart...i])
+                            if slice.count > 1 {
+                                features.append(routeFeature(slice, color: currentColor, opacity: 1))
+                            }
+                            segmentStart = i
+                            currentColor = color
+                        }
+                    }
+                } else {
+                    features.append(routeFeature(
+                        route.coordinates,
+                        color: isSelected ? "#007AFF" : "#8E8E93",
+                        opacity: isSelected ? 1 : 0.55))
+                }
+            }
+            updateRouteFeatures(features)
+            if overview, let route = options.indices.contains(selected) ? options[selected] : options.first {
+                fit(coordinates: route.coordinates)
+            }
+        }
+
+        private func routeFeature(_ coordinates: [CLLocationCoordinate2D],
+                                  color: String, opacity: Double) -> Feature {
+            var feature = Feature(geometry: .lineString(LineString(coordinates)))
+            feature.properties = ["color": .string(color), "opacity": .number(opacity)]
+            return feature
+        }
+
+        private func congestionColor(_ congestion: String?) -> String {
+            switch congestion {
+            case "low": return "#34C759"
+            case "moderate": return "#FFCC00"
+            case "heavy": return "#FF9500"
+            case "severe": return "#FF3B30"
+            default: return "#007AFF"
+            }
+        }
+
+        private func updateRouteFeatures(_ features: [Feature]) {
+            guard let mapView, styleLoaded,
+                  mapView.mapboxMap.sourceExists(withId: "aman-route") else { return }
+            mapView.mapboxMap.updateGeoJSONSource(
+                withId: "aman-route",
+                data: .featureCollection(FeatureCollection(features: features)))
+        }
+
+        private func fit(coordinates: [CLLocationCoordinate2D]) {
+            guard let mapView, coordinates.count > 1 else { return }
+            let camera = mapView.mapboxMap.camera(
+                for: coordinates,
+                padding: UIEdgeInsets(top: 90, left: 50, bottom: 340, right: 50),
+                bearing: 0, pitch: 0)
+            mapView.camera.ease(to: camera, duration: 0.9)
+        }
+
+        // MARK: Interactie
+
+        @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+            guard gesture.state == .began, let mapView else { return }
+            let point = gesture.location(in: mapView)
+            let coordinate = mapView.mapboxMap.coordinate(for: point)
+            model.haptic(.medium)
+            model.pinPlace = Place(name: "Gemarkeerde plaats", address: "",
+                                   latitude: coordinate.latitude,
+                                   longitude: coordinate.longitude)
+            model.selectedPlace = model.pinPlace
+        }
+
+        func annotationManager(_ manager: AnnotationManager,
+                               didDetectTappedAnnotations annotations: [Annotation]) {
+            guard let annotation = annotations.first as? PointAnnotation,
+                  case .string(let placeId)? = annotation.customData["placeId"],
+                  let marker = model.markers.first(where: { $0.place.id == placeId }) else { return }
+            model.haptic()
+            model.selectedPlace = marker.place
+        }
+
+        func gestureManager(_ gestureManager: GestureManager, didBegin gestureType: GestureType) {
+            if gestureType == .pan || gestureType == .pinch || gestureType == .rotate {
+                if model.navigating || model.freeDriving {
+                    model.following = false
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Marker-iconen tekenen
+
+enum MarkerImage {
+    private static var cache: [String: UIImage] = [:]
+
+    static func badge(symbol: String, color: UIColor, initial: String?) -> UIImage? {
+        let key = "\(symbol)|\(color)|\(initial ?? "")"
+        if let cached = cache[key] { return cached }
+        let size = CGSize(width: 72, height: 88)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let image = renderer.image { context in
+            let circle = CGRect(x: 6, y: 2, width: 60, height: 60)
+            context.cgContext.setShadow(offset: CGSize(width: 0, height: 3),
+                                        blur: 6, color: UIColor.black.withAlphaComponent(0.3).cgColor)
+            color.setFill()
+            UIBezierPath(ovalIn: circle).fill()
+            context.cgContext.setShadow(offset: .zero, blur: 0, color: nil)
+            // Punt onderaan.
+            let tip = UIBezierPath()
+            tip.move(to: CGPoint(x: 26, y: 56))
+            tip.addLine(to: CGPoint(x: 36, y: 84))
+            tip.addLine(to: CGPoint(x: 46, y: 56))
+            tip.close()
+            color.setFill()
+            tip.fill()
+            UIColor.white.setStroke()
+            let ring = UIBezierPath(ovalIn: circle.insetBy(dx: 2, dy: 2))
+            ring.lineWidth = 4
+            ring.stroke()
+            if let initial {
+                let attributes: [NSAttributedString.Key: Any] = [
+                    .font: UIFont.systemFont(ofSize: 30, weight: .bold),
+                    .foregroundColor: UIColor.white,
+                ]
+                let text = initial as NSString
+                let textSize = text.size(withAttributes: attributes)
+                text.draw(at: CGPoint(x: 36 - textSize.width / 2, y: 32 - textSize.height / 2),
+                          withAttributes: attributes)
+            } else if let icon = UIImage(systemName: symbol,
+                                         withConfiguration: UIImage.SymbolConfiguration(
+                                            pointSize: 26, weight: .semibold)) {
+                let tinted = icon.withTintColor(.white, renderingMode: .alwaysOriginal)
+                tinted.draw(in: CGRect(x: 36 - tinted.size.width / 2,
+                                       y: 32 - tinted.size.height / 2,
+                                       width: tinted.size.width, height: tinted.size.height))
+            }
+        }
+        cache[key] = image
+        return image
+    }
+
+    static func camera() -> UIImage? {
+        let size = CGSize(width: 64, height: 64)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            UIColor.systemRed.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 4, y: 4, width: 56, height: 56)).fill()
+            UIColor.white.setStroke()
+            let ring = UIBezierPath(ovalIn: CGRect(x: 6, y: 6, width: 52, height: 52))
+            ring.lineWidth = 4
+            ring.stroke()
+            if let icon = UIImage(systemName: "camera.fill",
+                                  withConfiguration: UIImage.SymbolConfiguration(
+                                    pointSize: 24, weight: .bold)) {
+                let tinted = icon.withTintColor(.white, renderingMode: .alwaysOriginal)
+                tinted.draw(in: CGRect(x: 32 - tinted.size.width / 2,
+                                       y: 32 - tinted.size.height / 2,
+                                       width: tinted.size.width, height: tinted.size.height))
+            }
+            _ = context
+        }
+    }
+
+    static func trafficLight() -> UIImage? {
+        let size = CGSize(width: 40, height: 72)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            UIColor(white: 0.15, alpha: 1).setFill()
+            UIBezierPath(roundedRect: CGRect(x: 4, y: 2, width: 32, height: 68),
+                         cornerRadius: 9).fill()
+            let colors: [UIColor] = [.systemRed, .systemOrange, .systemGreen]
+            for (index, color) in colors.enumerated() {
+                color.withAlphaComponent(index == 1 ? 1 : 0.35).setFill()
+                UIBezierPath(ovalIn: CGRect(x: 13, y: 8 + CGFloat(index) * 21,
+                                            width: 14, height: 14)).fill()
+            }
+        }
+    }
+}
