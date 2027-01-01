@@ -49,9 +49,16 @@ final class AppSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 }
 
+/// WKWebView zonder web-formulierbalk boven het toetsenbord
+/// (de ^ v vink-balk verraadt meteen dat het een website is).
+final class AmanWebView: WKWebView {
+    override var inputAccessoryView: UIView? { nil }
+}
+
 final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, CLLocationManagerDelegate {
 
-    private var webView: WKWebView!
+    private var webView: AmanWebView!
+    private var statusBarDark = false
     private let schemeHandler = AppSchemeHandler()
     private let locationManager = CLLocationManager()
     private let speechSynthesizer = AVSpeechSynthesizer()
@@ -70,13 +77,28 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         controller.add(self, name: "aman")
         controller.addUserScript(makeBootstrapScript())
 
-        webView = WKWebView(frame: view.bounds, configuration: config)
+        webView = AmanWebView(frame: view.bounds, configuration: config)
         webView.navigationDelegate = self
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        webView.isOpaque = false
-        webView.backgroundColor = .clear
+        // Geen witte flits: zelfde zachte beige als de kaart/launch screen.
+        webView.isOpaque = true
+        webView.backgroundColor = UIColor(red: 0.93, green: 0.89, blue: 0.81, alpha: 1)
+        webView.scrollView.backgroundColor = webView.backgroundColor
+        // Native gevoel: pagina scrollt/zoomt/bouncet nooit als website;
+        // alleen de lijsten in de app scrollen, zoals in iOS.
         webView.scrollView.isScrollEnabled = false
         webView.scrollView.bounces = false
+        webView.scrollView.showsVerticalScrollIndicator = false
+        webView.scrollView.showsHorizontalScrollIndicator = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.minimumZoomScale = 1
+        webView.scrollView.maximumZoomScale = 1
+        webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        webView.allowsBackForwardNavigationGestures = false
+        // Zoeken mag direct focus krijgen zonder extra tik.
+        if webView.responds(to: Selector(("setKeyboardDisplayRequiresUserAction:"))) {
+            webView.setValue(false, forKey: "keyboardDisplayRequiresUserAction")
+        }
         if #available(iOS 16.4, *) {
             webView.isInspectable = true
         }
@@ -131,6 +153,11 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         case "keepAwake":
             let on = (body["on"] as? Bool) ?? false
             UIApplication.shared.isIdleTimerDisabled = on
+        case "haptic":
+            playHaptic(kind: body["kind"] as? String ?? "light")
+        case "statusBar":
+            statusBarDark = (body["dark"] as? Bool) ?? false
+            setNeedsStatusBarAppearanceUpdate()
         case "call":
             // SOS: alleen bellen na expliciete tik + bevestiging in de web-app.
             // Alleen cijfers toestaan, zodat hier nooit iets anders kan gebeuren.
@@ -156,6 +183,19 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
             return
         }
         decisionHandler(.allow)
+    }
+
+    private func playHaptic(kind: String) {
+        switch kind {
+        case "success":
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case "medium":
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case "selection":
+            UISelectionFeedbackGenerator().selectionChanged()
+        default:
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
     }
 
     private func speak(_ text: String) {
@@ -216,5 +256,7 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        statusBarDark ? .lightContent : .darkContent
+    }
 }

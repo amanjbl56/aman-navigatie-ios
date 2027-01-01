@@ -1,6 +1,6 @@
 # 👑 Aman Navigatie (iOS)
 
-Amaŋs persoonlijke navigatie-app voor iPhone (versie 7.0), met de mooie
+Amaŋs persoonlijke navigatie-app voor iPhone (versie 8.0), met de mooie
 Mapbox Standard 3D-kaart (zachte beige gebouwen, bomen en landmarks) en een
 rustige Nederlandse interface zoals Apple Maps: het beginscherm is bijna
 alleen de kaart, met onderaan een sleepbare sheet (ingeklapt = alleen de
@@ -13,7 +13,22 @@ op één plek: de profielknop rechts in de zoekbalk (zoals Apple Maps)
 opent Instellingen met subpagina's Kaart, Navigatie, Veiligheid,
 Plaatsen, Account en Info, met zoekveld en samenvattingen.
 
-Versie 7.0 maakt de app vloeiend en herstelt satellietbeeld: de
+Versie 8.0 herstelt wat in v7 nog stuk was en maakt de app voelbaar
+native en modern: satelliet via de officiële Mapbox Standard
+Satellite-stijl (met zelftest en automatische terugval naar een
+raster-overlay met `slot`, omdat Mapbox Standard geen `beforeId`
+kent), supermarkt met de juiste canonieke categorie-id `grocery`
+(plus alternatieve ids en zoekterm-terugval), snelheidslimiet die
+direct bij routestart wordt opgehaald (route-annotatie + OpenStreetMap
+met herkansing en grotere zoekstraal), zoeklayout die nooit onder de
+statusbalk schuift, een duidelijke Centreer-knop als je tijdens
+navigatie de kaart verschuift, geen verborgen straatnaambordje meer,
+haptics, geen web-formulierbalk boven het toetsenbord, en
+verbindingszekerheid: offline-banner, automatische herkansing bij
+netwerkhikjes en diagnose + "Verbinding testen" in
+Instellingen → Info.
+
+Versie 7.0 maakte de app vloeiend en herstelde satellietbeeld: de
 web-app wordt nu via een eigen URL-schema (`amanapp://app/index.html`,
 WKURLSchemeHandler) geserveerd in plaats van `loadFileURL`, zodat de
 pagina een echte origin heeft en Mapbox' worker rastertegels
