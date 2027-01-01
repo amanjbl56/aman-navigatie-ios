@@ -1,6 +1,6 @@
 # 👑 Aman Navigatie (iOS)
 
-Amaŋs persoonlijke navigatie-app voor iPhone (versie 6.0), met de mooie
+Amaŋs persoonlijke navigatie-app voor iPhone (versie 7.0), met de mooie
 Mapbox Standard 3D-kaart (zachte beige gebouwen, bomen en landmarks) en een
 rustige Nederlandse interface zoals Apple Maps: het beginscherm is bijna
 alleen de kaart, met onderaan een sleepbare sheet (ingeklapt = alleen de
@@ -9,17 +9,27 @@ rijden). De banner, onderbalk, sheet en knoppen zijn “liquid glass”
 zoals Apple Maps: transparant met blur, zodat de kaart erdoorheen
 schemert; de navigatie-onderbalk toont aankomst / minuten / km in drie
 kolommen. Licht overdag, donker bij schemer/nacht. Alle voorkeuren staan
-op één plek: de tandwielknop naast de zoekbalk opent Instellingen met
-groepen Kaart, Navigatie, Veiligheid, Plaatsen, Account en Info.
+op één plek: de profielknop rechts in de zoekbalk (zoals Apple Maps)
+opent Instellingen met subpagina's Kaart, Navigatie, Veiligheid,
+Plaatsen, Account en Info, met zoekveld en samenvattingen.
 
-Versie 6.0 bouwt de volledige interface opnieuw in Apple Maps-stijl
-(eigen CSS/SVG, geen Apple-assets), met dezelfde Mapbox 3D-kaart:
-"Zoek in de buurt" als grid met gekleurde cirkels, een plaatskaart bij
-elke gekozen plek (Route, Bewaar, Thuis, Werk, Deel), routeplanning met
-"Snelste route"-badge en groene Start-knop, tijdens navigatie een
-route-overzichtknop, stemknop en blauw straatnaambordje, en
-Instellingen als Apple-lijst met gekleurde icoonvierkantjes. Alle
-functies hieronder blijven werken zoals ze waren.
+Versie 7.0 maakt de app vloeiend en herstelt satellietbeeld: de
+web-app wordt nu via een eigen URL-schema (`amanapp://app/index.html`,
+WKURLSchemeHandler) geserveerd in plaats van `loadFileURL`, zodat de
+pagina een echte origin heeft en Mapbox' worker rastertegels
+(satelliet) correct kan decoderen — dat was de oorzaak van de
+"Blob argument to createImageBitmap"-fout en het lege satellietbeeld.
+Verder: lichtere liquid glass (minder blur), camera-interpolatie met
+requestAnimationFrame in plaats van een easeTo per GPS-tick, begrensde
+pixelRatio en geen tegel-fade. Categorieën zijn pure aan/uit-
+schakelaars (alleen markers, geen locatielijst), zoeken toont direct
+favorieten/recent/categorieën in plaats van een leeg scherm, en
+Thuis/Werk toont eerst de routes (Snelste / Kortste / Zonder snelweg)
+om zelf te kiezen. Nieuw: winkelmerk-filter (alleen Aldi, Lidl,
+Kruidvat … op de kaart), geparkeerde auto, routevoorkeuren (vermijd
+snelwegen/tol/veerboten), kaartoriëntatie, aankomst delen, eenheden
+km/u of mph, stemtest, en wissen zoals iOS: rij naar links slepen of
+lang indrukken, met "Ongedaan maken".
 
 Functies:
 
@@ -28,19 +38,42 @@ Functies:
   Nederlandse aanwijzingen, resterende tijd/afstand, aankomsttijd en
   automatische herberekening.
 - **Thuis / Werk / favorieten**: ronde iconen in de sheet, zoals Apple
-  Maps. Eén keer instellen (tikken en adres kiezen), daarna start één tik
-  direct de navigatie ernaartoe. Lang indrukken geeft een menu
+  Maps. Eén keer instellen (tikken en adres kiezen); daarna toont één
+  tik eerst de routes om zelf te kiezen (Snelste route, Kortste route =
+  minste kilometers als zuinigste benadering, en Zonder snelweg als die
+  echt verschilt), daarna de Start-knop. Wie wil kan in Instellingen →
+  Navigatie "Direct navigeren vanaf Thuis/Werk" aanzetten. Lang
+  indrukken geeft een menu
   (wijzigen/verwijderen); kan ook via Instellingen → Plaatsen.
 - **Lang indrukken op de kaart** plaatst een pin met acties: route
   hierheen, bewaar als favoriet, of stel in als Thuis/Werk.
 - **Categorieën in de buurt**: laadpalen, tankstations, parkeren,
-  supermarkt, restaurant en apotheek — gesorteerd op afstand, als
-  aan/uit-schakelaar op de kaart: tik op een categorie en de markers
-  verschijnen op de kaart (meerdere categorieën tegelijk mag), tik
-  opnieuw op dezelfde categorie en ze verdwijnen weer. De ×-knop sluit
-  alleen de lijst; de markers blijven staan tot je de categorie weer
-  uitzet. Tik op een marker voor naam, afstand en “Route hierheen”.
-  Ook tijdens het navigeren te gebruiken (bliksemknop rechts).
+  supermarkt, restaurant en apotheek als pure aan/uit-schakelaar:
+  tik = alleen markers op de kaart (geen lijst met locaties/afstanden),
+  tweede tik = markers weg; meerdere tegelijk mag, actieve categorie
+  heeft een vinkje. Tik op een marker voor de plaatskaart met Route.
+  Ook tijdens het navigeren (bliksemknop → popover met dezelfde
+  schakelaars).
+- **Winkels (merkfilter)**: tik op "Winkels" en kies merken — Lidl,
+  Aldi, Colruyt, Delhaize, Carrefour, Albert Heijn, Jumbo, Okay, Spar,
+  Intermarché, Makro, Kruidvat, Action, Hema, Zeeman, Wibra, Blokker,
+  IKEA, Gamma, Hubo, Brico, Dreamland, MediaMarkt, Fnac, Vanden Borre,
+  Electro Depot en Decathlon, netjes gegroepeerd met zoekveld.
+  Meerdere merken tegelijk (bijv. alleen Aldi + Lidl + Kruidvat):
+  alleen die markers verschijnen, tweede tik haalt een merk weg,
+  "Alles wissen" zet alles uit. De keuze wordt onthouden. Data via
+  Mapbox Search Box (suggest per merk + category grocery_store,
+  gefilterd op naam); een vestiging die Mapbox anders noemt kan
+  gemist worden.
+- **Geparkeerde auto**: "Parkeerplaats bewaren" in de sheet of via
+  Instellingen → Plaatsen; verschijnt als "Geparkeerd" met afstand in
+  favorieten en de lijst, route ernaartoe met één tik, verwijderen via
+  lang indrukken, naar links slepen of Instellingen.
+- **Wissen zoals iOS**: recente bestemmingen, favorieten en de
+  geparkeerde auto wis je door de rij naar links te slepen (rode
+  Wis-knop) of lang in te drukken (menu met Route, Thuis/Werk maken,
+  Wis) — met "Ongedaan maken" in de melding. Ook in Instellingen →
+  Plaatsen (favorieten beheren, recent wissen).
 - **Snelheid + snelheidslimiet**: ronde badges linksonder tijdens navigatie
   en vrij rijden; het limietbord staat er altijd naast. De limiet komt
   uit de routegegevens van Mapbox (ook van nabije segmenten als het
@@ -96,8 +129,18 @@ Functies:
   Satelliet legt satellietbeeld als laag over dezelfde kaart, met wegen
   en labels erboven en extra contrastrijke routelijn — er wordt geen
   kaartstijl gewisseld, dus route, markers en navigatie lopen altijd
-  gewoon door. Je keuze wordt onthouden; 3D is de standaard. Gaat er
-  iets mis met kaarttegels, dan toont de app de fout in beeld.
+  gewoon door. Je keuze wordt onthouden; 3D is de standaard.
+  Technische kaartfouten komen nooit meer als Engelse melding in beeld;
+  alleen als satelliet echt niet laadt, verschijnt één vriendelijke
+  Nederlandse melding.
+- **Routevoorkeuren** (Instellingen → Navigatie): vermijd snelwegen,
+  tolwegen en/of veerboten (Directions `exclude=`), toegepast op
+  routeplanning, herberekening en snellere-route-controle; de
+  routeplanning meldt als een voorkeur actief is. Verder in
+  Instellingen: kaartoriëntatie tijdens navigatie (rijrichting of
+  noorden boven), eenheden km/u of mph (snelheid, limiet, afstanden en
+  gesproken limiet consequent), stemtest, en aankomst delen via de
+  deelknop in de navigatie-onderbalk.
 - Favorieten en recente bestemmingen in de sheet, vrij-rijden/volgmodus,
   kompas (verschijnt als de kaart gedraaid is), tijdens navigatie de
   kaart even verschuiven om vooruit te kijken (locatieknop volgt weer),

@@ -7,9 +7,52 @@ import AVFoundation
 /// Verantwoordelijk voor: GPS-locatie (CoreLocation), gesproken aanwijzingen
 /// (AVSpeechSynthesizer, Nederlands), scherm wakker houden tijdens navigatie
 /// en persistente opslag (token/favorieten) in UserDefaults.
+/// Serveert de meegeleverde web-app via een eigen URL-schema
+/// (amanapp://app/index.html) in plaats van loadFileURL.
+///
+/// Waarom: een pagina die via file:// laadt heeft in WKWebView een
+/// "null"-origin. Mapbox GL decodeert rastertegels (satellietbeeld) in
+/// een worker via createImageBitmap(Blob); met een null-origin breekt
+/// dat in WebKit ("An error occured reading the Blob argument to
+/// createImageBitmap") en blijft het satellietbeeld leeg, terwijl
+/// vectorlagen/labels wel werken. Met een echt schema heeft de pagina
+/// een normale origin (amanapp://app), werken blob-workers en CORS
+/// zoals op een gewone website, en laadt het satellietbeeld wel.
+/// De bridge (messageHandlers), bootstrap-injectie en tel:-links
+/// werken hier onveranderd mee.
+final class AppSchemeHandler: NSObject, WKURLSchemeHandler {
+    func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
+        guard let url = urlSchemeTask.request.url,
+              url.host == "app",
+              let fileURL = Bundle.main.url(forResource: "index", withExtension: "html"),
+              let data = try? Data(contentsOf: fileURL) else {
+            urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        let response = HTTPURLResponse(
+            url: url,
+            statusCode: 200,
+            httpVersion: "HTTP/1.1",
+            headerFields: [
+                "Content-Type": "text/html; charset=utf-8",
+                "Content-Length": String(data.count),
+                "Cache-Control": "no-store",
+                "Access-Control-Allow-Origin": "*"
+            ])!
+        urlSchemeTask.didReceive(response)
+        urlSchemeTask.didReceive(data)
+        urlSchemeTask.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
+        // Eén klein HTML-bestand: er valt niets te annuleren.
+    }
+}
+
 final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, CLLocationManagerDelegate {
 
     private var webView: WKWebView!
+    private let schemeHandler = AppSchemeHandler()
     private let locationManager = CLLocationManager()
     private let speechSynthesizer = AVSpeechSynthesizer()
     private let defaults = UserDefaults.standard
@@ -21,6 +64,8 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
 
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
+        // Vóór het aanmaken van de webView registreren (vereist door WebKit).
+        config.setURLSchemeHandler(schemeHandler, forURLScheme: "amanapp")
         let controller = config.userContentController
         controller.add(self, name: "aman")
         controller.addUserScript(makeBootstrapScript())
@@ -37,8 +82,8 @@ final class ViewController: UIViewController, WKScriptMessageHandler, WKNavigati
         }
         view.addSubview(webView)
 
-        if let url = Bundle.main.url(forResource: "index", withExtension: "html") {
-            webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        if let url = URL(string: "amanapp://app/index.html") {
+            webView.load(URLRequest(url: url))
         }
 
         locationManager.delegate = self
