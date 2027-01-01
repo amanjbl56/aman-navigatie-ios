@@ -1,5 +1,4 @@
 import SwiftUI
-import Combine
 import MapboxMaps
 import CoreLocation
 
@@ -44,9 +43,9 @@ struct MapController: UIViewRepresentable {
         private var lastCameras: [CLLocationCoordinate2D] = []
         private var lastLights: [CLLocationCoordinate2D] = []
         private var lastToken: String = ""
-        private var cancelables: Set<AnyCancellable> = []
+        private var cancelables: Set<AnyCancelable> = []
 
-        init(model: AppModel) { self.model = model }
+        nonisolated init(model: AppModel) { self.model = model }
 
         func attach(_ mapView: MapView) {
             self.mapView = mapView
@@ -142,7 +141,7 @@ struct MapController: UIViewRepresentable {
                 source.data = .featureCollection(FeatureCollection(features: []))
                 try? map.addSource(source)
                 var casing = LineLayer(id: "aman-route-casing", source: "aman-route")
-                casing.slot = "top"
+                casing.slot = .top
                 casing.lineColor = .constant(StyleColor(.white))
                 casing.lineWidth = .expression(Exp(.interpolate) {
                     Exp(.linear); Exp(.zoom); 10; 7; 16; 13; 19; 18
@@ -151,7 +150,7 @@ struct MapController: UIViewRepresentable {
                 casing.lineJoin = .constant(.round)
                 try? map.addLayer(casing)
                 var line = LineLayer(id: "aman-route-line", source: "aman-route")
-                line.slot = "top"
+                line.slot = .top
                 line.lineColor = .expression(Exp(.get) { "color" })
                 line.lineWidth = .expression(Exp(.interpolate) {
                     Exp(.linear); Exp(.zoom); 10; 5; 16; 10; 19; 14
@@ -170,7 +169,7 @@ struct MapController: UIViewRepresentable {
                 source.data = .featureCollection(FeatureCollection(features: []))
                 try? map.addSource(source)
                 var layer = SymbolLayer(id: layerId, source: sourceId)
-                layer.slot = "top"
+                layer.slot = .top
                 layer.iconImage = .constant(.name(image))
                 layer.iconSize = .expression(Exp(.interpolate) {
                     Exp(.linear); Exp(.zoom); 12; 0.55; 16; 0.9; 19; 1.1
@@ -241,7 +240,7 @@ struct MapController: UIViewRepresentable {
             guard let mapView, mapView.mapboxMap.sourceExists(withId: source) else { return }
             let features = coordinates.map { Feature(geometry: .point(Point($0))) }
             mapView.mapboxMap.updateGeoJSONSource(
-                withId: source, data: .featureCollection(FeatureCollection(features: features)))
+                withId: source, geoJSON: .featureCollection(FeatureCollection(features: features)))
         }
 
         // MARK: Camera volgen
@@ -351,7 +350,7 @@ struct MapController: UIViewRepresentable {
                   mapView.mapboxMap.sourceExists(withId: "aman-route") else { return }
             mapView.mapboxMap.updateGeoJSONSource(
                 withId: "aman-route",
-                data: .featureCollection(FeatureCollection(features: features)))
+                geoJSON: .featureCollection(FeatureCollection(features: features)))
         }
 
         private func fit(coordinates: [CLLocationCoordinate2D]) {
@@ -376,19 +375,23 @@ struct MapController: UIViewRepresentable {
             model.selectedPlace = model.pinPlace
         }
 
-        func annotationManager(_ manager: AnnotationManager,
+        nonisolated func annotationManager(_ manager: AnnotationManager,
                                didDetectTappedAnnotations annotations: [Annotation]) {
-            guard let annotation = annotations.first as? PointAnnotation,
-                  case .string(let placeId)? = annotation.customData["placeId"],
-                  let marker = model.markers.first(where: { $0.place.id == placeId }) else { return }
-            model.haptic()
-            model.selectedPlace = marker.place
+            MainActor.assumeIsolated {
+                guard let annotation = annotations.first as? PointAnnotation,
+                      case .string(let placeId)? = annotation.customData["placeId"],
+                      let marker = model.markers.first(where: { $0.place.id == placeId }) else { return }
+                model.haptic()
+                model.selectedPlace = marker.place
+            }
         }
 
-        func gestureManager(_ gestureManager: GestureManager, didBegin gestureType: GestureType) {
-            if gestureType == .pan || gestureType == .pinch || gestureType == .rotate {
-                if model.navigating || model.freeDriving {
-                    model.following = false
+        nonisolated func gestureManager(_ gestureManager: GestureManager, didBegin gestureType: GestureType) {
+            MainActor.assumeIsolated {
+                if gestureType == .pan || gestureType == .pinch || gestureType == .rotation {
+                    if model.navigating || model.freeDriving {
+                        model.following = false
+                    }
                 }
             }
         }

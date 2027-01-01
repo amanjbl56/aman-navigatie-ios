@@ -7,7 +7,7 @@ options:
 packages:
   MapboxMaps:
     url: https://github.com/mapbox/mapbox-maps-ios.git
-    from: 11.13.0
+    exactVersion: 11.13.0
 targets:
   AmanNavigatie:
     type: application

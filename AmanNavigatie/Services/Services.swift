@@ -223,21 +223,23 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         onUpdate?(location)
     }
 
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        if let last = locations.last { apply(last) }
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        MainActor.assumeIsolated { if let last = locations.last { apply(last) } }
     }
-    func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
-        if newHeading.trueHeading >= 0 { heading = newHeading.trueHeading }
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        MainActor.assumeIsolated { if newHeading.trueHeading >= 0 { heading = newHeading.trueHeading } }
     }
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        authorized = manager.authorizationStatus == .authorizedWhenInUse
-            || manager.authorizationStatus == .authorizedAlways
-        denied = manager.authorizationStatus == .denied
-            || manager.authorizationStatus == .restricted
-        reducedAccuracy = manager.accuracyAuthorization == .reducedAccuracy
-        if authorized { start() }
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        MainActor.assumeIsolated {
+            authorized = manager.authorizationStatus == .authorizedWhenInUse
+                || manager.authorizationStatus == .authorizedAlways
+            denied = manager.authorizationStatus == .denied
+                || manager.authorizationStatus == .restricted
+            reducedAccuracy = manager.accuracyAuthorization == .reducedAccuracy
+            if authorized { start() }
+        }
     }
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }
 
 // MARK: - Verbinding
