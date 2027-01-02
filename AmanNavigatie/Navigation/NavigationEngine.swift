@@ -192,6 +192,10 @@ final class AppModel: ObservableObject {
             return chargerPlaces.sorted { ($0.powerKW ?? -1) > ($1.powerKW ?? -1) }
         case .mostPlaces:
             return chargerPlaces.sorted { ($0.capacity ?? -1) > ($1.capacity ?? -1) }
+        case .cheapest:
+            return chargerPlaces.sorted {
+                ($0.pricePerKWh ?? .infinity) < ($1.pricePerKWh ?? .infinity)
+            }
         }
     }
 
@@ -592,6 +596,7 @@ enum ChargerSort: String, CaseIterable {
     case nearest = "Dichtstbij"
     case fastest = "Snelste (kW)"
     case mostPlaces = "Meeste plaatsen"
+    case cheapest = "Goedkoopste"
 }
 
 enum MapCommand {

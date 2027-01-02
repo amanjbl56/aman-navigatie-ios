@@ -106,12 +106,36 @@ final class OSMService {
             }
             if let hours = tags["opening_hours"] { lines.append("Open: \(hours)") }
             if let fee = tags["fee"] { lines.append(fee == "yes" ? "Betaald laden" : "Gratis laden") }
+            // Prijs per kWh: alleen als OSM het echt vermeldt, nooit verzinnen.
+            var pricePerKWh: Double?
+            if let charge = tags["charge"] {
+                pricePerKWh = Self.parsePricePerKWh(charge)
+                if let pricePerKWh {
+                    lines.append("Prijs: €\(String(format: "%.2f", pricePerKWh).replacingOccurrences(of: ".", with: ","))/kWh")
+                } else {
+                    lines.append("Prijs: \(charge)")
+                }
+            } else {
+                lines.append("Prijs onbekend — hangt af van je laadpas/uitbater")
+            }
             let address = [tags["addr:street"], tags["addr:housenumber"],
                            tags["addr:city"]].compactMap { $0 }.joined(separator: " ")
             return Place(name: name, address: address, latitude: lat, longitude: lon,
                          detail: lines.joined(separator: "\n"),
-                         powerKW: maxKW, capacity: capacity)
+                         powerKW: maxKW, capacity: capacity,
+                         pricePerKWh: pricePerKWh)
         }
+    }
+
+    /// "0.35 EUR/kWh", "€0,35/kWh", "0.35/kWh" -> 0.35. Anders nil.
+    static func parsePricePerKWh(_ raw: String) -> Double? {
+        let lower = raw.lowercased()
+        guard lower.contains("kwh") else { return nil }
+        let digits = lower.replacingOccurrences(of: ",", with: ".")
+            .components(separatedBy: CharacterSet(charactersIn: "0123456789.").inverted)
+            .first { Double($0) != nil }
+        guard let digits, let value = Double(digits), value > 0, value < 5 else { return nil }
+        return value
     }
 
     static func parseKW(_ raw: String) -> Double? {

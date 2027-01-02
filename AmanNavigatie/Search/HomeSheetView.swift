@@ -304,6 +304,7 @@ struct HomeSheetView: View {
                 Button("Lijst") { model.showChargerList = true }
                     .font(.subheadline.bold())
             }
+            ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(ChargerSort.allCases, id: \.self) { sort in
                     Button {
@@ -321,6 +322,7 @@ struct HomeSheetView: View {
                     }
                     .buttonStyle(.plain)
                 }
+            }
             }
             if let best = model.sortedChargers.first {
                 Text("Beste keuze: \(best.name)"

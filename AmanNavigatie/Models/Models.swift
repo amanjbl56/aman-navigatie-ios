@@ -13,6 +13,7 @@ struct Place: Codable, Identifiable, Equatable, Hashable {
     var detail: String? = nil      // extra info (laadpaal/tankstation)
     var powerKW: Double? = nil     // max laadvermogen kW
     var capacity: Int? = nil       // aantal plaatsen
+    var pricePerKWh: Double? = nil // €/kWh als bekend (nooit verzonnen)
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }

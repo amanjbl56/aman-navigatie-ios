@@ -219,6 +219,9 @@ struct ChargerListView: View {
             parts.append(Format.distance(distance, units: model.store.settings.units))
         }
         if place.powerKW == nil { parts.append("kW onbekend") }
+        if let price = place.pricePerKWh {
+            parts.append("€\(String(format: "%.2f", price).replacingOccurrences(of: ".", with: ","))/kWh")
+        } else { parts.append("prijs onbekend") }
         if let capacity = place.capacity { parts.append("\(capacity) plaatsen") }
         if !place.address.isEmpty { parts.append(place.address) }
         return parts.joined(separator: " · ")
