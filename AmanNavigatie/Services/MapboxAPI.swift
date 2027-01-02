@@ -86,10 +86,10 @@ final class MapboxAPI {
     }
 
     /// Eén zoekopdracht: suggesties meteen ophalen (retrieve) zodat er
-    /// coördinaten zijn. Heel de EU, geen landbeperking.
+    /// coördinaten zijn. Alleen België (bewuste keuze van Amaŋ).
     func search(_ query: String, near: CLLocationCoordinate2D?) async throws -> [Place] {
         var params = ["q": query, "language": "nl", "limit": "10",
-                      "country": "be,nl,de,fr,lu",
+                      "country": "be",
                       "session_token": sessionToken,
                       "types": "address,street,place,locality,neighborhood,poi"]
         if let near { params["proximity"] = "\(near.longitude),\(near.latitude)" }
@@ -142,7 +142,7 @@ final class MapboxAPI {
 
     func category(_ id: String, near: CLLocationCoordinate2D, limit: Int = 25) async throws -> [Place] {
         let data = try await get(url("/search/searchbox/v1/category/\(id)",
-            ["language": "nl", "limit": "\(limit)",
+            ["language": "nl", "country": "be", "limit": "\(limit)",
              "proximity": "\(near.longitude),\(near.latitude)"]))
         let decoded = try JSONDecoder().decode(CategoryResponse.self, from: data)
         lastSearchSuccess = Date()

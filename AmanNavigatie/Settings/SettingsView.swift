@@ -357,7 +357,7 @@ struct InfoSettingsView: View {
                 }
             }
             Section("Beperkingen") {
-                Text("De kaart, routes en zoekresultaten komen live van Mapbox; zonder internet werkt de app niet. Flitsers, verkeerslichten en snelheidslimieten komen uit OpenStreetMap en kunnen onvolledig zijn. Mobiele controles zitten er niet in.")
+                Text("De kaart, routes en zoekresultaten komen live van Mapbox; zonder internet werkt de app niet. Flitsers, verkeerslichten en snelheidslimieten komen uit OpenStreetMap en kunnen onvolledig zijn. De app is gemaakt voor België. Mobiele controles zitten er niet in.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
