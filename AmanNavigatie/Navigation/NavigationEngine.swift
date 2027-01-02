@@ -7,7 +7,7 @@ import UIKit
 /// de kaart (MapController) krijgt opdrachten via callbacks.
 @MainActor
 final class AppModel: ObservableObject {
-    let store = AppStore()
+    @Published var store = AppStore()
     let api = MapboxAPI()
     let osm = OSMService()
     let weatherService = WeatherService()

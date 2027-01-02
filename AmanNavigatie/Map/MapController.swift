@@ -74,22 +74,22 @@ struct MapController: UIViewRepresentable {
             longPress.minimumPressDuration = 0.55
             mapView.addGestureRecognizer(longPress)
 
-            mapView.mapboxMap.onStyleLoaded.observe { [weak self] _ in
+            mapView.mapboxMap?.onStyleLoaded.observe { [weak self] _ in
                 Task { @MainActor in self?.styleDidLoad() }
-            }.store(in: &cancelables)
-            mapView.mapboxMap.onMapLoadingError.observe { [weak self] event in
+            }?.store(in: &cancelables)
+            mapView.mapboxMap?.onMapLoadingError.observe { [weak self] event in
                 Task { @MainActor in
                     self?.model.lastMapError = "\(event.type): \(event.message)"
                     if self?.model.store.settings.mapMode == .satellite {
                         self?.model.satelliteStatus = "Fout: \(event.message)"
                     }
                 }
-            }.store(in: &cancelables)
-            mapView.mapboxMap.onCameraChanged.observe { [weak self] event in
+            }?.store(in: &cancelables)
+            mapView.mapboxMap?.onCameraChanged.observe { [weak self] event in
                 Task { @MainActor in
                     self?.model.mapBearing = event.cameraState.bearing
                 }
-            }.store(in: &cancelables)
+            }?.store(in: &cancelables)
 
             model.mapCommand = { [weak self] command in self?.handle(command) }
         }
@@ -122,12 +122,12 @@ struct MapController: UIViewRepresentable {
             let preset = model.store.settings.light.preset
             guard preset != lastLightPreset else { return }
             lastLightPreset = preset
-            try? mapView.mapboxMap.setStyleImportConfigProperty(
+            try? mapView.mapboxMap?.setStyleImportConfigProperty(
                 for: "basemap", config: "lightPreset", value: preset)
         }
 
         private func addCustomLayers(to mapView: MapView) {
-            let map = mapView.mapboxMap
+            guard let map = mapView.mapboxMap else { return }
             // Iconen voor flitsers/verkeerslichten.
             if let camera = MarkerImage.camera() {
                 try? map.addImage(camera, id: "aman-camera")
@@ -188,14 +188,14 @@ struct MapController: UIViewRepresentable {
                 lastToken = model.store.token
                 MapboxOptions.accessToken = model.store.token
                 styleLoaded = false
-                mapView.mapboxMap.loadStyle(currentStyleURI())
+                mapView.mapboxMap?.loadStyle(currentStyleURI())
             }
             // Kaartmodus gewijzigd.
             if model.store.settings.mapMode != lastStyleMode {
                 lastStyleMode = model.store.settings.mapMode
                 styleLoaded = false
                 lastLightPreset = nil
-                mapView.mapboxMap.loadStyle(currentStyleURI())
+                mapView.mapboxMap?.loadStyle(currentStyleURI())
             }
             applyLightPreset()
             syncMarkers(mapView)
@@ -237,9 +237,9 @@ struct MapController: UIViewRepresentable {
         }
 
         private func updatePoints(source: String, coordinates: [CLLocationCoordinate2D]) {
-            guard let mapView, mapView.mapboxMap.sourceExists(withId: source) else { return }
+            guard let mapView, let map = mapView.mapboxMap, map.sourceExists(withId: source) else { return }
             let features = coordinates.map { Feature(geometry: .point(Point($0))) }
-            mapView.mapboxMap.updateGeoJSONSource(
+            map.updateGeoJSONSource(
                 withId: source, geoJSON: .featureCollection(FeatureCollection(features: features)))
         }
 
@@ -346,16 +346,16 @@ struct MapController: UIViewRepresentable {
         }
 
         private func updateRouteFeatures(_ features: [Feature]) {
-            guard let mapView, styleLoaded,
-                  mapView.mapboxMap.sourceExists(withId: "aman-route") else { return }
-            mapView.mapboxMap.updateGeoJSONSource(
+            guard let mapView, styleLoaded, let map = mapView.mapboxMap,
+                  map.sourceExists(withId: "aman-route") else { return }
+            map.updateGeoJSONSource(
                 withId: "aman-route",
                 geoJSON: .featureCollection(FeatureCollection(features: features)))
         }
 
         private func fit(coordinates: [CLLocationCoordinate2D]) {
-            guard let mapView, coordinates.count > 1 else { return }
-            let camera = mapView.mapboxMap.camera(
+            guard let mapView, let map = mapView.mapboxMap, coordinates.count > 1 else { return }
+            let camera = map.camera(
                 for: coordinates,
                 padding: UIEdgeInsets(top: 90, left: 50, bottom: 340, right: 50),
                 bearing: 0, pitch: 0)
@@ -365,9 +365,9 @@ struct MapController: UIViewRepresentable {
         // MARK: Interactie
 
         @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
-            guard gesture.state == .began, let mapView else { return }
+            guard gesture.state == .began, let mapView, let map = mapView.mapboxMap else { return }
             let point = gesture.location(in: mapView)
-            let coordinate = mapView.mapboxMap.coordinate(for: point)
+            let coordinate = map.coordinate(for: point)
             model.haptic(.medium)
             model.pinPlace = Place(name: "Gemarkeerde plaats", address: "",
                                    latitude: coordinate.latitude,
@@ -395,6 +395,10 @@ struct MapController: UIViewRepresentable {
                 }
             }
         }
+
+        nonisolated func gestureManager(_ gestureManager: GestureManager, didEnd gestureType: GestureType, willAnimate: Bool) {}
+
+        nonisolated func gestureManager(_ gestureManager: GestureManager, didEndAnimatingFor gestureType: GestureType) {}
     }
 }
 
