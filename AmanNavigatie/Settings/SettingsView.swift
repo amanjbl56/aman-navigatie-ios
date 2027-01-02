@@ -29,6 +29,10 @@ struct SettingsView: View {
                         row(symbol: "mappin.circle.fill", color: .orange, title: "Plaatsen",
                             value: "\(model.store.favorites.count) favorieten")
                     }
+                    NavigationLink { LanguageSettingsView(model: model) } label: {
+                        row(symbol: "globe", color: .teal, title: "Taal (stem & zoeken)",
+                            value: Languages.def(model.store.language).name)
+                    }
                     NavigationLink { AccountSettingsView(model: model) } label: {
                         row(symbol: "person.crop.circle.fill", color: .purple, title: "Account",
                             value: model.store.hasValidToken ? "Token ingesteld" : "Geen token")
@@ -367,6 +371,43 @@ struct InfoSettingsView: View {
             }
         }
         .navigationTitle("Info")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+
+struct LanguageSettingsView: View {
+    @ObservedObject var model: AppModel
+    @State private var query = ""
+    private var filtered: [LanguageDef] {
+        query.isEmpty ? Languages.all
+            : Languages.all.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
+    var body: some View {
+        List {
+            Section {
+                ForEach(filtered) { language in
+                    Button {
+                        model.haptic()
+                        model.setLanguage(language.code)
+                    } label: {
+                        HStack {
+                            Text(language.name).foregroundStyle(.primary)
+                            Spacer()
+                            if model.store.language == language.code {
+                                Image(systemName: "checkmark")
+                                    .font(.body.bold())
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
+                    }
+                }
+            } footer: {
+                Text("De taal geldt voor de stem, zoekresultaten, route-aanwijzingen en kaartlabels. De app-knoppen blijven Nederlands.")
+            }
+        }
+        .searchable(text: $query, prompt: "Zoek een taal")
+        .navigationTitle("Taal")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
