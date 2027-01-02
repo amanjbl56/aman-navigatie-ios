@@ -86,7 +86,9 @@ struct MapController: UIViewRepresentable {
                     self?.model.lastMapError = "\(event.type): \(event.message)"
                     if self?.model.store.settings.mapMode == .satellite {
                         self?.model.satelliteStatus = "Fout: \(event.message)"
-                        self?.fallbackToSatelliteStreets()
+                        if event.message.contains("429") {
+                            self?.handleSatelliteRateLimit()
+                        }
                     }
                 }
             }.store(in: &cancelables)
@@ -104,16 +106,16 @@ struct MapController: UIViewRepresentable {
         private func styleDidLoad() {
             guard let mapView else { return }
             styleLoaded = true
-            lastLightPreset = nil
-            applyLightPreset()
-            if model.store.settings.mapMode == .satellite && !satelliteFellBack {
-                // Satelliet altijd in daglicht + standaardthema: de nacht-
-                // lichtstand maakte het beeld bleek/grijs (alleen labels).
-                try? mapView.mapboxMap?.setStyleImportConfigProperties(
-                    for: "basemap",
-                    configs: ["lightPreset": "day", "theme": "default",
-                              "show3dObjects": true])
-            }
+            // Config precies ÉÉN keer na stijlladen zetten. Elke config-
+            // wijziging herlaadt tegels; meerdere calls achter elkaar
+            // veroorzaakten HTTP 429 (te veel aanvragen) bij satelliet.
+            let preset = model.store.settings.mapMode == .satellite
+                ? "day" : model.store.settings.light.preset
+            lastLightPreset = preset
+            try? mapView.mapboxMap?.setStyleImportConfigProperties(
+                for: "basemap",
+                configs: ["lightPreset": preset, "theme": "default",
+                          "show3dObjects": true])
             addCustomLayers(to: mapView)
             lastMarkers = []
             lastCameras = []
@@ -188,7 +190,7 @@ struct MapController: UIViewRepresentable {
                 layer.slot = .top
                 layer.iconImage = .constant(.name(image))
                 layer.iconSize = .expression(Exp(.interpolate) {
-                    Exp(.linear); Exp(.zoom); 12; 0.55; 16; 0.9; 19; 1.1
+                    Exp(.linear); Exp(.zoom); 12; 0.35; 16; 0.55; 19; 0.7
                 })
                 layer.iconAllowOverlap = .constant(true)
                 layer.minZoom = layerId.contains("lights") ? 13.5 : 11
@@ -196,14 +198,17 @@ struct MapController: UIViewRepresentable {
             }
         }
 
-        /// Als Standard Satellite-beeld niet laadt: klassieke satellietstijl
-        /// (satellite-streets) als vangnet, zodat er altijd echt beeld is.
-        private func fallbackToSatelliteStreets() {
-            guard !satelliteFellBack, let mapView else { return }
+        /// Satelliettegels kregen HTTP 429: niet blijven hameren met nieuwe
+        /// stijlen, maar eerlijk melden en terug naar 3D (nooit grijze kaart).
+        private func handleSatelliteRateLimit() {
+            guard !satelliteFellBack else { return }
             satelliteFellBack = true
-            styleLoaded = false
-            model.satelliteStatus = "Standard Satellite faalde, satellite-streets actief"
-            mapView.mapboxMap?.loadStyle(.satelliteStreets)
+            model.showToast("Satelliet tijdelijk niet beschikbaar (te veel aanvragen). "
+                            + "Terug naar 3D; probeer het zo opnieuw.")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                guard let self, self.model.store.settings.mapMode == .satellite else { return }
+                self.model.store.settings.mapMode = .standard3D
+            }
         }
 
         // MARK: Sync vanuit SwiftUI
@@ -453,9 +458,11 @@ enum MarkerImage {
     static func badge(symbol: String, color: UIColor, initial: String?) -> UIImage? {
         let key = "\(symbol)|\(color)|\(initial ?? "")"
         if let cached = cache[key] { return cached }
-        let size = CGSize(width: 72, height: 88)
+        // Apple Maps-formaat (~34pt), geen reuzenpins.
+        let size = CGSize(width: 34, height: 42)
         let renderer = UIGraphicsImageRenderer(size: size)
         let image = renderer.image { context in
+            context.cgContext.scaleBy(x: 34.0 / 72.0, y: 42.0 / 88.0)
             let circle = CGRect(x: 6, y: 2, width: 60, height: 60)
             context.cgContext.setShadow(offset: CGSize(width: 0, height: 3),
                                         blur: 6, color: UIColor.black.withAlphaComponent(0.3).cgColor)

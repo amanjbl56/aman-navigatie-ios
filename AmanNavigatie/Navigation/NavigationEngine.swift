@@ -241,6 +241,7 @@ final class AppModel: ObservableObject {
             } catch {
                 showToast((error as? LocalizedError)?.errorDescription ?? "Route berekenen mislukt.")
                 routeDestination = nil
+                mapCommand?(.clearRoutes)
             }
             planningRoute = false
         }
