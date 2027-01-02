@@ -100,11 +100,14 @@ final class MapboxAPI {
                 places.append(place)
             }
         }
+        // Search Box-sessie eindigt na retrieve; nieuwe sessie voor volgende zoekopdracht.
+        sessionToken = UUID().uuidString
         return places
     }
 
     private func retrieve(id: String, fallbackName: String) async throws -> Place {
-        let data = try await get(url("/search/searchbox/v1/retrieve/\(id)",
+        let safeId = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        let data = try await get(url("/search/searchbox/v1/retrieve/\(safeId)",
                                      ["session_token": sessionToken]))
         let decoded = try JSONDecoder().decode(RetrieveResponse.self, from: data)
         guard let feature = decoded.features.first,

@@ -24,6 +24,8 @@ final class AppModel: ObservableObject {
     @Published var weather: WeatherInfo?
     @Published var following = true
     @Published var mapBearing: Double = 0
+    @Published var showSettings = false
+    @Published var showBrands = false
     @Published var satelliteStatus = "Niet getest"
     @Published var lastMapError: String?
     @Published var connectionTestResult: String?
@@ -47,6 +49,7 @@ final class AppModel: ObservableObject {
     @Published var speedLimitSource = "onbekend"
     @Published var junctionWarning: String?
     @Published var arrived = false
+    @Published var arrivedName = ""
     @Published var routeUpdatedAt: Date?
 
     // Flitsers / verkeerslichten
@@ -92,7 +95,7 @@ final class AppModel: ObservableObject {
     private func handleLocation(_ loc: CLLocation) {
         store.rememberPosition(loc.coordinate)
         if navigating { updateNavigation(loc) }
-        else if freeDriving { refreshSpeedLimit(at: loc.coordinate) }
+        else { refreshSpeedLimit(at: loc.coordinate) }
         checkSpeedWarning()
     }
 
@@ -107,11 +110,11 @@ final class AppModel: ObservableObject {
 
     func refreshSpeedLimit(at coordinate: CLLocationCoordinate2D, force: Bool = false) {
         Task {
-            if let limit = await osm.currentSpeedLimit(at: coordinate, force: force) {
-                if !navigating || speedLimit == nil {
-                    speedLimit = limit
-                    speedLimitSource = "OpenStreetMap (\(Int(limit)))"
-                }
+            let limit = await osm.currentSpeedLimit(at: coordinate, force: force)
+            if !navigating || speedLimit == nil {
+                speedLimit = limit
+                speedLimitSource = limit.map { "OpenStreetMap (\(Int($0)))" }
+                    ?? "onbekend op deze weg"
             }
         }
     }
@@ -151,6 +154,7 @@ final class AppModel: ObservableObject {
                     MapMarker(place: $0, kind: def.id, symbol: def.symbol, color: def.color)
                 }
                 if places.isEmpty { showToast("Geen \(def.label.lowercased()) gevonden in de buurt.") }
+                else { mapCommand?(.fitMarkers(places.map(\.coordinate))) }
             } catch {
                 activeCategories.remove(def.id)
                 showToast((error as? LocalizedError)?.errorDescription
@@ -188,6 +192,7 @@ final class AppModel: ObservableObject {
                           color: brand.color, initial: brand.initial)
             }
             if places.isEmpty { showToast("Geen \(brand.name) gevonden in de buurt.") }
+            else { mapCommand?(.fitMarkers(places.map(\.coordinate))) }
         }
     }
 
@@ -303,6 +308,8 @@ final class AppModel: ObservableObject {
         navigating = false
         freeDriving = false
         activeRoute = nil
+        routeOptions = []
+        routeDestination = nil
         junctionWarning = nil
         UIApplication.shared.isIdleTimerDisabled = false
         speech.stop()
@@ -417,6 +424,7 @@ final class AppModel: ObservableObject {
 
         // Aankomst.
         if remaining < 40 || (routeDestination.map { coordinate.distance(to: $0.coordinate) < 40 } ?? false) {
+            arrivedName = routeDestination?.name ?? ""
             arrived = true
             speech.speak("Je bent aangekomen.")
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -555,4 +563,5 @@ enum MapCommand {
     case freeDrive
     case centerOnUser
     case overview
+    case fitMarkers([CLLocationCoordinate2D])
 }

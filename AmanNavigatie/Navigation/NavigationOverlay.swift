@@ -206,32 +206,7 @@ struct NavigationOverlay: View {
         }
     }
 
-    private var speedCluster: some View {
-        VStack(spacing: 8) {
-            // Snelheidslimietbord (altijd zichtbaar, "–" als echt onbekend).
-            ZStack {
-                Circle().fill(.white)
-                Circle().strokeBorder(Color.red, lineWidth: 7)
-                Text(model.speedLimit.map {
-                    "\(Format.speed(kmh: $0, units: model.store.settings.units))"
-                } ?? "–")
-                .font(.system(size: 24, weight: .heavy))
-                .foregroundStyle(.black)
-            }
-            .frame(width: 62, height: 62)
-            .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
-            // Huidige snelheid.
-            VStack(spacing: 0) {
-                Text("\(Format.speed(kmh: model.location.speedKmh, units: model.store.settings.units))")
-                    .font(.system(size: 26, weight: .bold))
-                Text(model.store.settings.units.label.uppercased())
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 62, height: 62)
-            .glass(cornerRadius: 31)
-        }
-    }
+    private var speedCluster: some View { SpeedClusterView(model: model) }
 
     private var arrivalCard: some View {
         VStack(spacing: 12) {

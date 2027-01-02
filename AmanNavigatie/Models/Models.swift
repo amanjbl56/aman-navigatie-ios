@@ -26,12 +26,13 @@ struct LegacyPlace: Decodable {
     var name: String?
     var address: String?
     var lat: Double?
+    var lon: Double?
     var lng: Double?
     var latitude: Double?
     var longitude: Double?
     var place: Place? {
         let la = lat ?? latitude
-        let lo = lng ?? longitude
+        let lo = lon ?? lng ?? longitude
         guard let la, let lo else { return nil }
         return Place(name: name ?? "Plaats", address: address ?? "", latitude: la, longitude: lo)
     }

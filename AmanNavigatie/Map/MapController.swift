@@ -18,8 +18,7 @@ struct MapController: UIViewRepresentable {
         let options = MapInitOptions(
             cameraOptions: CameraOptions(center: center, zoom: 15, bearing: 0, pitch: 45),
             styleURI: model.store.settings.mapMode == .satellite
-                ? StyleURI(rawValue: "mapbox://styles/mapbox/standard-satellite")!
-                : .standard)
+                ? .standardSatellite : .standard)
         let mapView = MapView(frame: .zero, mapInitOptions: options)
         context.coordinator.attach(mapView)
         return mapView
@@ -43,6 +42,7 @@ struct MapController: UIViewRepresentable {
         private var lastCameras: [CLLocationCoordinate2D] = []
         private var lastLights: [CLLocationCoordinate2D] = []
         private var lastToken: String = ""
+        private var satelliteFellBack = false
         private var cancelables: Set<AnyCancelable> = []
 
         nonisolated init(model: AppModel) { self.model = model }
@@ -57,9 +57,13 @@ struct MapController: UIViewRepresentable {
             mapView.ornaments.options.logo.margins = CGPoint(x: 10, y: 10)
             mapView.ornaments.options.attributionButton.margins = CGPoint(x: 10, y: 10)
 
-            mapView.location.options.puckType = .puck2D(Puck2DConfiguration(showsAccuracyRing: true))
+            mapView.location.options.puckType = .puck2D(Puck2DConfiguration(
+                topImage: MarkerImage.puckDot(),
+                bearingImage: MarkerImage.puckCone(),
+                showsAccuracyRing: true))
             mapView.location.options.puckBearingEnabled = true
-            mapView.location.options.puckBearing = .course
+            // .heading (niet .course): kegel ook zichtbaar bij stilstand.
+            mapView.location.options.puckBearing = .heading
 
             mapView.gestures.delegate = self
             mapView.gestures.options.pitchEnabled = true
@@ -82,6 +86,7 @@ struct MapController: UIViewRepresentable {
                     self?.model.lastMapError = "\(event.type): \(event.message)"
                     if self?.model.store.settings.mapMode == .satellite {
                         self?.model.satelliteStatus = "Fout: \(event.message)"
+                        self?.fallbackToSatelliteStreets()
                     }
                 }
             }.store(in: &cancelables)
@@ -99,7 +104,16 @@ struct MapController: UIViewRepresentable {
         private func styleDidLoad() {
             guard let mapView else { return }
             styleLoaded = true
+            lastLightPreset = nil
             applyLightPreset()
+            if model.store.settings.mapMode == .satellite && !satelliteFellBack {
+                // Satelliet altijd in daglicht + standaardthema: de nacht-
+                // lichtstand maakte het beeld bleek/grijs (alleen labels).
+                try? mapView.mapboxMap?.setStyleImportConfigProperties(
+                    for: "basemap",
+                    configs: ["lightPreset": "day", "theme": "default",
+                              "show3dObjects": true])
+            }
             addCustomLayers(to: mapView)
             lastMarkers = []
             lastCameras = []
@@ -119,7 +133,9 @@ struct MapController: UIViewRepresentable {
 
         private func applyLightPreset() {
             guard let mapView, styleLoaded else { return }
-            let preset = model.store.settings.light.preset
+            // Satelliet: altijd dagbeeld, ongeacht lichtstand.
+            let preset = model.store.settings.mapMode == .satellite
+                ? "day" : model.store.settings.light.preset
             guard preset != lastLightPreset else { return }
             lastLightPreset = preset
             try? mapView.mapboxMap?.setStyleImportConfigProperty(
@@ -180,6 +196,16 @@ struct MapController: UIViewRepresentable {
             }
         }
 
+        /// Als Standard Satellite-beeld niet laadt: klassieke satellietstijl
+        /// (satellite-streets) als vangnet, zodat er altijd echt beeld is.
+        private func fallbackToSatelliteStreets() {
+            guard !satelliteFellBack, let mapView else { return }
+            satelliteFellBack = true
+            styleLoaded = false
+            model.satelliteStatus = "Standard Satellite faalde, satellite-streets actief"
+            mapView.mapboxMap?.loadStyle(.satelliteStreets)
+        }
+
         // MARK: Sync vanuit SwiftUI
 
         func sync(_ mapView: MapView) {
@@ -195,6 +221,7 @@ struct MapController: UIViewRepresentable {
                 lastStyleMode = model.store.settings.mapMode
                 styleLoaded = false
                 lastLightPreset = nil
+                satelliteFellBack = false
                 mapView.mapboxMap?.loadStyle(currentStyleURI())
             }
             applyLightPreset()
@@ -205,8 +232,7 @@ struct MapController: UIViewRepresentable {
 
         private func currentStyleURI() -> StyleURI {
             model.store.settings.mapMode == .satellite
-                ? StyleURI(rawValue: "mapbox://styles/mapbox/standard-satellite")!
-                : .standard
+                ? .standardSatellite : .standard
         }
 
         private func syncMarkers(_ mapView: MapView) {
@@ -217,7 +243,7 @@ struct MapController: UIViewRepresentable {
                                                     color: UIColor(marker.color),
                                                     initial: marker.initial) else { return nil }
                 var annotation = PointAnnotation(id: marker.id, coordinate: marker.place.coordinate)
-                annotation.image = .init(image: image, name: "marker-\(marker.kind)")
+                annotation.image = .init(image: image, name: "marker-\(marker.id)")
                 annotation.iconAnchor = .bottom
                 annotation.customData = ["placeId": .string(marker.place.id)]
                 return annotation
@@ -245,12 +271,20 @@ struct MapController: UIViewRepresentable {
 
         // MARK: Camera volgen
 
+        private var lastFollowCenter: CLLocationCoordinate2D?
+        private var lastFollowBearing: Double = -999
         private func followCamera(_ mapView: MapView) {
             guard model.following, model.navigating || model.freeDriving,
                   let coordinate = model.location.coordinate else { return }
             let headingUp = model.store.settings.orientation == .heading
             let bearing = headingUp && model.location.course >= 0
                 ? model.location.course : (headingUp ? model.location.heading : 0)
+            // Niet bij elke SwiftUI-update opnieuw animeren (schokkerig).
+            if let last = lastFollowCenter,
+               last.distance(to: coordinate) < 4,
+               abs(bearing - lastFollowBearing) < 2 { return }
+            lastFollowCenter = coordinate
+            lastFollowBearing = bearing
             let camera = CameraOptions(
                 center: coordinate,
                 padding: UIEdgeInsets(top: 180, left: 0, bottom: 220, right: 0),
@@ -291,6 +325,15 @@ struct MapController: UIViewRepresentable {
                 if let route = model.activeRoute {
                     model.following = false
                     fit(coordinates: route.coordinates)
+                }
+            case .fitMarkers(let coordinates):
+                var all = coordinates
+                if let user = model.location.coordinate { all.append(user) }
+                if all.count > 1 { fit(coordinates: all) }
+                else if let only = all.first {
+                    mapView.camera.ease(
+                        to: CameraOptions(center: only, zoom: 14, bearing: 0, pitch: 0),
+                        duration: 0.8)
                 }
             }
         }
@@ -451,6 +494,34 @@ enum MarkerImage {
         }
         cache[key] = image
         return image
+    }
+
+    static func puckDot() -> UIImage {
+        let size = CGSize(width: 44, height: 44)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            context.cgContext.setShadow(offset: CGSize(width: 0, height: 2),
+                                        blur: 4, color: UIColor.black.withAlphaComponent(0.35).cgColor)
+            UIColor.white.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 7, y: 7, width: 30, height: 30)).fill()
+            context.cgContext.setShadow(offset: .zero, blur: 0, color: nil)
+            UIColor.systemBlue.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 12, y: 12, width: 20, height: 20)).fill()
+        }
+    }
+
+    static func puckCone() -> UIImage {
+        // Richtingskegel boven de stip (wijst naar boven = heading).
+        let size = CGSize(width: 76, height: 76)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            let cone = UIBezierPath()
+            cone.move(to: CGPoint(x: 38, y: 38))
+            cone.addLine(to: CGPoint(x: 24, y: 4))
+            cone.addQuadCurve(to: CGPoint(x: 52, y: 4),
+                              controlPoint: CGPoint(x: 38, y: -4))
+            cone.close()
+            UIColor.systemBlue.withAlphaComponent(0.35).setFill()
+            cone.fill()
+        }
     }
 
     static func camera() -> UIImage? {

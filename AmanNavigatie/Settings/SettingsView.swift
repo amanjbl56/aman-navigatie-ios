@@ -35,7 +35,7 @@ struct SettingsView: View {
                     }
                     NavigationLink { InfoSettingsView(model: model) } label: {
                         row(symbol: "info.circle.fill", color: .gray, title: "Info",
-                            value: "Versie 9.0")
+                            value: "Versie 9.1")
                     }
                 }
             }
@@ -361,7 +361,7 @@ struct InfoSettingsView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
-                Text("Aman Navigatie · versie 9.0 · @Aman 👑")
+                Text("Aman Navigatie · versie 9.1 · @Aman 👑")
                     .font(.footnote).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
             }

@@ -67,6 +67,20 @@ struct ContentView: View {
                 .interactiveDismissDisabled()
                 .presentationCornerRadius(32)
         }
+        // Instellingen/Winkels vanaf de root presenteren (niet vanuit de
+        // hoofdsheet): sheet-in-sheet gaf ghost-rijen tijdens de overgang.
+        .sheet(isPresented: $model.showSettings) {
+            SettingsView(model: model)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color(.systemBackground))
+        }
+        .sheet(isPresented: $model.showBrands) {
+            BrandFilterView(model: model)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color(.systemBackground))
+        }
         .onChange(of: model.navigating) { _, navigating in
             showSheet = !navigating && !model.freeDriving
         }
@@ -74,6 +88,7 @@ struct ContentView: View {
             showSheet = !free && !model.navigating
         }
         .onAppear {
+            if !model.store.hasValidToken { sheetDetent = .large }
             model.location.start()
             model.loadWeather()
             if model.store.hasValidToken {
@@ -86,7 +101,7 @@ struct ContentView: View {
         .alert("Je bent aangekomen", isPresented: $model.arrived) {
             Button("OK") {}
         } message: {
-            Text(model.routeDestination?.name ?? "")
+            Text(model.arrivedName)
         }
     }
 
@@ -105,6 +120,7 @@ struct ContentView: View {
     }
 
     private var homeControls: some View {
+        GeometryReader { geo in
         VStack {
             HStack {
                 Spacer()
@@ -126,9 +142,52 @@ struct ContentView: View {
                 }
             }
             Spacer()
+            if sheetDetent != .large {
+                HStack {
+                    SpeedClusterView(model: model)
+                    Spacer()
+                }
+                .padding(.bottom, sheetBottomInset(geo.size.height))
+            }
         }
         .padding(.horizontal, 14)
         .padding(.top, 8)
+        }
+    }
+
+    private func sheetBottomInset(_ height: CGFloat) -> CGFloat {
+        // Limietbord net boven de sheet, nooit eronder of eroverheen.
+        if sheetDetent == .height(96) { return 108 }
+        return height * 0.45 + 12
+    }
+}
+
+/// Snelheidslimietbord + huidige snelheid (ook op de thuiskaart).
+struct SpeedClusterView: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                Circle().fill(.white)
+                Circle().strokeBorder(Color.red, lineWidth: 7)
+                Text(model.speedLimit.map {
+                    "\(Format.speed(kmh: $0, units: model.store.settings.units))"
+                } ?? "–")
+                .font(.system(size: 24, weight: .heavy))
+                .foregroundStyle(.black)
+            }
+            .frame(width: 62, height: 62)
+            .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+            VStack(spacing: 0) {
+                Text("\(Format.speed(kmh: model.location.speedKmh, units: model.store.settings.units))")
+                    .font(.system(size: 26, weight: .bold))
+                Text(model.store.settings.units.label.uppercased())
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 62, height: 62)
+            .glass(cornerRadius: 31)
+        }
     }
 }
 

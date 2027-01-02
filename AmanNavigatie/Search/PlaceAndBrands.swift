@@ -21,7 +21,9 @@ struct PlaceCardView: View {
                 }
                 Spacer()
                 Button {
-                    dismiss()
+                    // NIET dismiss(): deze kaart is inhoud van de hoofdsheet,
+                    // dismiss() sloot de hele sheet (bug v9). Terug naar home.
+                    model.selectedPlace = nil
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 28))
@@ -30,7 +32,7 @@ struct PlaceCardView: View {
             }
             Button {
                 model.haptic(.medium)
-                dismiss()
+                model.selectedPlace = nil
                 model.planRoute(to: place)
             } label: {
                 Label("Route", systemImage: "arrow.triangle.turn.up.right.diamond.fill")

@@ -9,8 +9,6 @@ struct HomeSheetView: View {
     @State private var results: [Place] = []
     @State private var searching = false
     @State private var searchTask: Task<Void, Never>?
-    @State private var showSettings = false
-    @State private var showBrands = false
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -33,14 +31,6 @@ struct HomeSheetView: View {
             .padding(.bottom, 28)
         }
         .scrollDismissesKeyboard(.interactively)
-        .sheet(isPresented: $showSettings) {
-            SettingsView(model: model)
-        }
-        .sheet(isPresented: $showBrands) {
-            BrandFilterView(model: model)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-        }
     }
 
     // MARK: Zoekbalk
@@ -81,7 +71,7 @@ struct HomeSheetView: View {
             } else {
                 Button {
                     model.haptic()
-                    showSettings = true
+                    model.showSettings = true
                 } label: {
                     ZStack {
                         Circle().fill(LinearGradient(
@@ -272,7 +262,7 @@ struct HomeSheetView: View {
                 }
                 .onTapGesture {
                     model.haptic()
-                    showBrands = true
+                    model.showBrands = true
                 }
             }
         }
@@ -356,6 +346,8 @@ struct HomeSheetView: View {
             } label: {
                 Label("Vrij rijden", systemImage: "location.north.fill")
                     .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
             }
@@ -372,8 +364,10 @@ struct HomeSheetView: View {
                     model.showToast("Nog geen locatie. Wacht even op GPS.")
                 }
             } label: {
-                Label("Parkeerplaats bewaren", systemImage: "parkingsign")
+                Label("Parkeerplaats", systemImage: "parkingsign")
                     .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
             }

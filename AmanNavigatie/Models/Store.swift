@@ -49,6 +49,23 @@ final class AppStore: ObservableObject {
         } else if let legacy = loadLegacy() {
             importLegacy(legacy)
         }
+        // Herstel-import: wie v9 al startte vóór deze fix heeft een native
+        // snapshot zonder plaatsen. Vul ontbrekende plaatsen alsnog aan uit
+        // de oude web-store, zonder token/instellingen te overschrijven.
+        if home == nil || work == nil || favorites.isEmpty,
+           let legacy = loadLegacy() {
+            if token.isEmpty { token = legacy.token ?? "" }
+            if home == nil { home = legacy.home?.place }
+            if work == nil { work = legacy.work?.place }
+            if parked == nil { parked = legacy.parked?.place }
+            if favorites.isEmpty {
+                favorites = (legacy.favorites ?? []).compactMap(\.place)
+            }
+            if recents.isEmpty {
+                recents = (legacy.recents ?? []).compactMap(\.place)
+            }
+            if activeBrands.isEmpty { activeBrands = Set(legacy.brands ?? []) }
+        }
         loading = false
         persist()
     }
