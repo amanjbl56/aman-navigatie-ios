@@ -89,13 +89,19 @@ final class MapboxAPI {
     /// coördinaten zijn. Heel de EU, geen landbeperking.
     func search(_ query: String, near: CLLocationCoordinate2D?) async throws -> [Place] {
         var params = ["q": query, "language": "nl", "limit": "10",
-                      "session_token": sessionToken, "types": "poi,address,place,locality,neighborhood"]
+                      "country": "be,nl,de,fr,lu",
+                      "session_token": sessionToken,
+                      "types": "address,street,place,locality,neighborhood,poi"]
         if let near { params["proximity"] = "\(near.longitude),\(near.latitude)" }
         let data = try await get(url("/search/searchbox/v1/suggest", params))
         let decoded = try JSONDecoder().decode(SuggestResponse.self, from: data)
         lastSearchSuccess = Date()
+        // Dichtstbijzijnde eerst (relevantie voor straatnamen in eigen buurt).
+        let ordered = decoded.suggestions.sorted {
+            ($0.distance ?? .greatestFiniteMagnitude) < ($1.distance ?? .greatestFiniteMagnitude)
+        }
         var places: [Place] = []
-        for suggestion in decoded.suggestions.prefix(8) {
+        for suggestion in ordered.prefix(8) {
             if let place = try? await retrieve(id: suggestion.mapbox_id, fallbackName: suggestion.name) {
                 places.append(place)
             }

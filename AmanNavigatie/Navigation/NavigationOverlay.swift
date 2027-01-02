@@ -11,11 +11,11 @@ struct NavigationOverlay: View {
         ZStack {
             VStack(spacing: 10) {
                 if model.navigating { banner }
+                Spacer()
                 HStack {
                     Spacer()
                     sideButtons
                 }
-                Spacer()
                 if !model.following {
                     centerButton
                 }

@@ -24,6 +24,7 @@ final class AppModel: ObservableObject {
     @Published var weather: WeatherInfo?
     @Published var following = true
     @Published var mapBearing: Double = 0
+    @Published var searchActive = false
     @Published var showSettings = false
     @Published var showBrands = false
     @Published var satelliteStatus = "Niet getest"

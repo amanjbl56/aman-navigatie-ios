@@ -46,6 +46,9 @@ struct HomeSheetView: View {
                     .submitLabel(.search)
                     .focused($searchFocused)
                     .onChange(of: query) { _, newValue in scheduleSearch(newValue) }
+                    .onChange(of: searchFocused) { _, focused in
+                        model.searchActive = focused || !query.isEmpty
+                    }
                 if !query.isEmpty {
                     Button {
                         query = ""
@@ -94,11 +97,12 @@ struct HomeSheetView: View {
         guard trimmed.count >= 2 else { results = []; searching = false; return }
         searching = true
         searchTask = Task {
-            try? await Task.sleep(nanoseconds: 300_000_000)
+            try? await Task.sleep(nanoseconds: 250_000_000)
             guard !Task.isCancelled else { return }
             do {
                 let found = try await model.api.search(trimmed, near: model.location.coordinate)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, query.trimmingCharacters(in: .whitespaces) == trimmed
+                else { return }
                 results = found
             } catch {
                 guard !Task.isCancelled else { return }

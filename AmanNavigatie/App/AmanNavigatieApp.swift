@@ -60,7 +60,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showSheet) {
             sheetContent
-                .presentationDetents([.height(96), .fraction(0.45), .large],
+                .presentationDetents([.height(96), .fraction(0.45), .fraction(0.55), .large],
                                      selection: $sheetDetent)
                 .presentationDragIndicator(.visible)
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.45)))
@@ -80,6 +80,12 @@ struct ContentView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Color(.systemBackground))
+        }
+        .onChange(of: model.searchActive) { _, active in
+            // Zoeken: sheet rond het midden, zoekbalk niet bovenaan.
+            withAnimation(.spring(duration: 0.35)) {
+                sheetDetent = active ? .fraction(0.55) : .fraction(0.45)
+            }
         }
         .onChange(of: model.navigating) { _, navigating in
             showSheet = !navigating && !model.freeDriving
@@ -121,43 +127,41 @@ struct ContentView: View {
 
     private var homeControls: some View {
         GeometryReader { geo in
-        VStack {
-            HStack {
+            VStack {
                 Spacer()
-                VStack(spacing: 12) {
-                    if abs(model.mapBearing) > 2 {
-                        GlassCircleButton(symbol: "location.north.circle.fill") {
-                            model.mapCommand?(.centerOnUser)
+                if sheetDetent != .large {
+                    HStack(alignment: .bottom) {
+                        SpeedClusterView(model: model)
+                        Spacer()
+                        // Apple Maps-stijl: knoppen rechtsonder, net boven de sheet.
+                        VStack(spacing: 12) {
+                            if abs(model.mapBearing) > 2 {
+                                GlassCircleButton(symbol: "location.north.circle.fill") {
+                                    model.mapCommand?(.centerOnUser)
+                                }
+                            }
+                            GlassCircleButton(symbol: "square.3.layers.3d",
+                                              active: model.store.settings.mapMode == .satellite) {
+                                model.haptic()
+                                model.store.settings.mapMode =
+                                    model.store.settings.mapMode == .satellite ? .standard3D : .satellite
+                            }
+                            GlassCircleButton(symbol: "location.fill", active: model.following) {
+                                model.mapCommand?(.centerOnUser)
+                            }
                         }
                     }
-                    GlassCircleButton(symbol: "square.3.layers.3d",
-                                      active: model.store.settings.mapMode == .satellite) {
-                        model.haptic()
-                        model.store.settings.mapMode =
-                            model.store.settings.mapMode == .satellite ? .standard3D : .satellite
-                    }
-                    GlassCircleButton(symbol: "location.fill", active: model.following) {
-                        model.mapCommand?(.centerOnUser)
-                    }
+                    .padding(.bottom, sheetBottomInset(geo.size.height))
                 }
             }
-            Spacer()
-            if sheetDetent != .large {
-                HStack {
-                    SpeedClusterView(model: model)
-                    Spacer()
-                }
-                .padding(.bottom, sheetBottomInset(geo.size.height))
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 8)
+            .padding(.horizontal, 14)
         }
     }
 
     private func sheetBottomInset(_ height: CGFloat) -> CGFloat {
         // Limietbord net boven de sheet, nooit eronder of eroverheen.
         if sheetDetent == .height(96) { return 108 }
+        if sheetDetent == .fraction(0.55) { return height * 0.55 + 12 }
         return height * 0.45 + 12
     }
 }
