@@ -30,6 +30,17 @@ struct PlaceCardView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            if let detail = place.detail {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(detail.components(separatedBy: "\n"), id: \.self) { line in
+                        Text(line).font(.subheadline)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(Color(.secondarySystemFill),
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
             Button {
                 model.haptic(.medium)
                 model.selectedPlace = nil
@@ -151,5 +162,65 @@ struct BrandFilterView: View {
                 }
             }
         }
+    }
+}
+
+/// Laadpalenlijst, gesorteerd zoals gekozen (dichtstbij / kW / plaatsen).
+struct ChargerListView: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker("Sorteren", selection: $model.chargerSort) {
+                        ForEach(ChargerSort.allCases, id: \.self) { sort in
+                            Text(sort.rawValue).tag(sort)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                ForEach(model.sortedChargers) { place in
+                    Button {
+                        dismiss()
+                        model.selectedPlace = place
+                    } label: {
+                        HStack(spacing: 13) {
+                            IconCircle(symbol: "bolt.fill", color: .green, size: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(place.name).foregroundStyle(.primary).lineLimit(1)
+                                Text(subtitle(place))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                            Spacer()
+                            if let kw = place.powerKW {
+                                Text("\(Int(kw)) kW")
+                                    .font(.subheadline.bold()).foregroundStyle(.green)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Laadpalen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Klaar") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func subtitle(_ place: Place) -> String {
+        var parts: [String] = []
+        if let distance = place.distance(from: model.location.coordinate) {
+            parts.append(Format.distance(distance, units: model.store.settings.units))
+        }
+        if place.powerKW == nil { parts.append("kW onbekend") }
+        if let capacity = place.capacity { parts.append("\(capacity) plaatsen") }
+        if !place.address.isEmpty { parts.append(place.address) }
+        return parts.joined(separator: " · ")
     }
 }

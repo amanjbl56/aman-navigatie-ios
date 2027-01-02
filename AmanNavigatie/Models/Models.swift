@@ -10,6 +10,9 @@ struct Place: Codable, Identifiable, Equatable, Hashable {
     var address: String
     var latitude: Double
     var longitude: Double
+    var detail: String? = nil      // extra info (laadpaal/tankstation)
+    var powerKW: Double? = nil     // max laadvermogen kW
+    var capacity: Int? = nil       // aantal plaatsen
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }

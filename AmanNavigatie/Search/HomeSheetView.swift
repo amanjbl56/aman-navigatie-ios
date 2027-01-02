@@ -21,6 +21,9 @@ struct HomeSheetView: View {
                     if let weather = model.weather { weatherChip(weather) }
                     favoritesSection
                     nearbySection
+                    if model.activeCategories.contains("charging_station") {
+                        chargerSortBar
+                    }
                     recentsSection
                     actionsSection
                     statusLine
@@ -291,6 +294,40 @@ struct HomeSheetView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { model.toggleCategory(def) }
+    }
+
+    private var chargerSortBar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Laadpalen sorteren").font(.headline)
+                Spacer()
+                Button("Lijst") { model.showChargerList = true }
+                    .font(.subheadline.bold())
+            }
+            HStack(spacing: 8) {
+                ForEach(ChargerSort.allCases, id: \.self) { sort in
+                    Button {
+                        model.haptic()
+                        model.chargerSort = sort
+                    } label: {
+                        Text(sort.rawValue)
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 8)
+                            .background(model.chargerSort == sort
+                                        ? Color.accentColor : Color(.secondarySystemFill),
+                                        in: Capsule())
+                            .foregroundStyle(model.chargerSort == sort ? .white : .primary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if let best = model.sortedChargers.first {
+                Text("Beste keuze: \(best.name)"
+                     + (best.powerKW.map { " · tot \(Int($0)) kW" } ?? " · kW onbekend"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var recentsSection: some View {

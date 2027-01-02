@@ -17,6 +17,9 @@ final class AppModel: ObservableObject {
 
     // Kaart / UI
     @Published var markers: [MapMarker] = []
+    @Published var chargerPlaces: [Place] = []
+    @Published var chargerSort: ChargerSort = .nearest
+    @Published var showChargerList = false
     @Published var activeCategories: Set<String> = []
     @Published var selectedPlace: Place?
     @Published var pinPlace: Place?
@@ -140,6 +143,7 @@ final class AppModel: ObservableObject {
         if activeCategories.contains(def.id) {
             activeCategories.remove(def.id)
             markers.removeAll { $0.kind == def.id }
+            if def.id == "charging_station" { chargerPlaces = [] }
             return
         }
         guard let near = location.coordinate else {
@@ -150,7 +154,12 @@ final class AppModel: ObservableObject {
         Task {
             do {
                 let places: [Place]
-                if let cached = categoryCache[def.id],
+                if def.id == "charging_station" {
+                    // Laadpalen uit OSM: met kW/stekkers/operator-info.
+                    places = await osm.chargers(near: near)
+                    if places.isEmpty { throw APIError.noResults }
+                    chargerPlaces = places
+                } else if let cached = categoryCache[def.id],
                    cached.center.distance(to: near) < 1000,
                    Date().timeIntervalSince(cached.date) < 300 {
                     places = cached.places
@@ -169,6 +178,20 @@ final class AppModel: ObservableObject {
                 showToast((error as? LocalizedError)?.errorDescription
                           ?? "Geen \(def.label.lowercased()) gevonden in de buurt.")
             }
+        }
+    }
+
+    var sortedChargers: [Place] {
+        switch chargerSort {
+        case .nearest:
+            return chargerPlaces.sorted {
+                ($0.distance(from: location.coordinate) ?? .infinity)
+                    < ($1.distance(from: location.coordinate) ?? .infinity)
+            }
+        case .fastest:
+            return chargerPlaces.sorted { ($0.powerKW ?? -1) > ($1.powerKW ?? -1) }
+        case .mostPlaces:
+            return chargerPlaces.sorted { ($0.capacity ?? -1) > ($1.capacity ?? -1) }
         }
     }
 
@@ -563,6 +586,12 @@ final class AppModel: ObservableObject {
             }
         }
     }
+}
+
+enum ChargerSort: String, CaseIterable {
+    case nearest = "Dichtstbij"
+    case fastest = "Snelste (kW)"
+    case mostPlaces = "Meeste plaatsen"
 }
 
 enum MapCommand {

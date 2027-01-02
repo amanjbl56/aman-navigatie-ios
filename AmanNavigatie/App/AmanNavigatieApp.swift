@@ -81,6 +81,12 @@ struct ContentView: View {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Color(.systemBackground))
         }
+        .sheet(isPresented: $model.showChargerList) {
+            ChargerListView(model: model)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color(.systemBackground))
+        }
         .onChange(of: model.searchActive) { _, active in
             // Zoeken: sheet rond het midden, zoekbalk niet bovenaan.
             withAnimation(.spring(duration: 0.35)) {

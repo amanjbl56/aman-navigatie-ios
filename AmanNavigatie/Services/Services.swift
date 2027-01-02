@@ -20,6 +20,8 @@ final class OSMService {
             var tags: [String: String]?
             var geometry: [GeometryPoint]?
             struct GeometryPoint: Decodable { var lat: Double; var lon: Double }
+            var center: Center?
+            struct Center: Decodable { var lat: Double; var lon: Double }
         }
         var elements: [Element]
     }
@@ -57,6 +59,68 @@ final class OSMService {
             else { lights.append(coordinate) }
         }
         return (cameras, lights)
+    }
+
+    /// Laadpalen rond positie met echte info uit OpenStreetMap (België).
+    func chargers(near coordinate: CLLocationCoordinate2D, radius: Int = 8000) async -> [Place] {
+        let ql = "[out:json][timeout:20];(node[\"amenity\"=\"charging_station\"]"
+            + "(around:\(radius),\(coordinate.latitude),\(coordinate.longitude));"
+            + "way[\"amenity\"=\"charging_station\"]"
+            + "(around:\(radius),\(coordinate.latitude),\(coordinate.longitude)););"
+            + "out center tags 120;"
+        guard let response = try? await query(ql) else { return [] }
+        return response.elements.compactMap { element in
+            let lat = element.lat ?? element.center?.lat
+            let lon = element.lon ?? element.center?.lon
+            guard let lat, let lon else { return nil }
+            let tags = element.tags ?? [:]
+            let operatorName = tags["operator"] ?? tags["network"] ?? tags["brand"]
+            let name = tags["name"] ?? operatorName ?? "Laadpaal"
+            // Vermogen + stekkers uit socket-tags.
+            var maxKW: Double?
+            var connectors: [String] = []
+            let socketNames = ["socket:type2": "Type 2", "socket:type2_combo": "CCS",
+                               "socket:chademo": "CHAdeMO", "socket:type1": "Type 1",
+                               "socket:tesla_supercharger": "Tesla Supercharger",
+                               "socket:tesla_destination": "Tesla Destination"]
+            for (key, label) in socketNames {
+                if let count = tags[key] {
+                    connectors.append("\(label) ×\(count)")
+                }
+                if let output = tags[key + ":output"],
+                   let kw = Self.parseKW(output) {
+                    maxKW = max(maxKW ?? 0, kw)
+                }
+            }
+            if maxKW == nil, let raw = tags["maxpower"] ?? tags["output"] {
+                maxKW = Self.parseKW(raw)
+            }
+            let capacity = tags["capacity"].flatMap { Int($0) }
+            var lines: [String] = []
+            if let operatorName, operatorName != name { lines.append("Operator: \(operatorName)") }
+            lines.append(maxKW.map { "Vermogen: tot \(Int($0)) kW" } ?? "Vermogen: kW onbekend")
+            if !connectors.isEmpty { lines.append("Stekkers: " + connectors.joined(separator: ", ")) }
+            if let capacity { lines.append("Plaatsen: \(capacity)") }
+            if let access = tags["access"], access != "yes" {
+                lines.append("Toegang: \(access == "private" ? "privé" : access)")
+            }
+            if let hours = tags["opening_hours"] { lines.append("Open: \(hours)") }
+            if let fee = tags["fee"] { lines.append(fee == "yes" ? "Betaald laden" : "Gratis laden") }
+            let address = [tags["addr:street"], tags["addr:housenumber"],
+                           tags["addr:city"]].compactMap { $0 }.joined(separator: " ")
+            return Place(name: name, address: address, latitude: lat, longitude: lon,
+                         detail: lines.joined(separator: "\n"),
+                         powerKW: maxKW, capacity: capacity)
+        }
+    }
+
+    static func parseKW(_ raw: String) -> Double? {
+        let cleaned = raw.lowercased().replacingOccurrences(of: "kw", with: "")
+            .replacingOccurrences(of: ",", with: ".")
+            .trimmingCharacters(in: .whitespaces)
+        guard let value = Double(cleaned), value > 0 else { return nil }
+        // OSM noteert soms watt (150000) i.p.v. kW.
+        return value > 1000 ? value / 1000 : value
     }
 
     /// Snelheidslimiet van de weg waar hij nu staat (km/u), nil als onbekend.
