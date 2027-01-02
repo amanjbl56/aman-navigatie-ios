@@ -76,7 +76,7 @@ struct MapController: UIViewRepresentable {
 
             mapView.mapboxMap?.onStyleLoaded.observe { [weak self] _ in
                 Task { @MainActor in self?.styleDidLoad() }
-            }?.store(in: &cancelables)
+            }.store(in: &cancelables)
             mapView.mapboxMap?.onMapLoadingError.observe { [weak self] event in
                 Task { @MainActor in
                     self?.model.lastMapError = "\(event.type): \(event.message)"
@@ -84,12 +84,12 @@ struct MapController: UIViewRepresentable {
                         self?.model.satelliteStatus = "Fout: \(event.message)"
                     }
                 }
-            }?.store(in: &cancelables)
+            }.store(in: &cancelables)
             mapView.mapboxMap?.onCameraChanged.observe { [weak self] event in
                 Task { @MainActor in
                     self?.model.mapBearing = event.cameraState.bearing
                 }
-            }?.store(in: &cancelables)
+            }.store(in: &cancelables)
 
             model.mapCommand = { [weak self] command in self?.handle(command) }
         }
