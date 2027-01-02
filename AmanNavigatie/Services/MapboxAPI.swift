@@ -17,6 +17,7 @@ enum APIError: LocalizedError {
 /// De kaart zelf draait native via de Maps SDK; dit is alleen data.
 final class MapboxAPI {
     var token: String = ""
+    var language: String = "nl"
     private let session: URLSession = {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 15
@@ -88,7 +89,7 @@ final class MapboxAPI {
     /// Eén zoekopdracht: suggesties meteen ophalen (retrieve) zodat er
     /// coördinaten zijn. Alleen België (bewuste keuze van Amaŋ).
     func search(_ query: String, near: CLLocationCoordinate2D?) async throws -> [Place] {
-        var params = ["q": query, "language": "nl", "limit": "10",
+        var params = ["q": query, "language": language, "limit": "10",
                       "country": "be",
                       "session_token": sessionToken,
                       "types": "address,street,place,locality,neighborhood,poi"]
@@ -142,7 +143,7 @@ final class MapboxAPI {
 
     func category(_ id: String, near: CLLocationCoordinate2D, limit: Int = 25) async throws -> [Place] {
         let data = try await get(url("/search/searchbox/v1/category/\(id)",
-            ["language": "nl", "country": "be", "limit": "\(limit)",
+            ["language": language, "country": "be", "limit": "\(limit)",
              "proximity": "\(near.longitude),\(near.latitude)"]))
         let decoded = try JSONDecoder().decode(CategoryResponse.self, from: data)
         lastSearchSuccess = Date()
@@ -253,7 +254,7 @@ final class MapboxAPI {
         var params: [String: String] = [
             "alternatives": alternatives ? "true" : "false",
             "geometries": "geojson", "overview": "full", "steps": "true",
-            "language": "nl", "annotations": "maxspeed,congestion",
+            "language": Languages.directionsCode(language), "annotations": "maxspeed,congestion",
             "voice_instructions": "false", "banner_instructions": "false",
         ]
         if !exclude.isEmpty { params["exclude"] = exclude.joined(separator: ",") }

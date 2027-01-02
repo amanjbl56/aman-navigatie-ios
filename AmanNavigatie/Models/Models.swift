@@ -120,6 +120,60 @@ struct Settings: Codable, Equatable {
     var breakReminder: Bool = true
 }
 
+// MARK: - Talen (stem, zoeken, route-aanwijzingen, kaartlabels)
+
+struct LanguageDef: Identifiable, Equatable {
+    var id: String { code }
+    let code: String        // Mapbox/ISO-code
+    let name: String        // Nederlandse naam
+    let ttsLocale: String   // AVSpeechSynthesisVoice locale
+}
+
+enum Languages {
+    static let all: [LanguageDef] = [
+        .init(code: "nl", name: "Nederlands", ttsLocale: "nl-BE"),
+        .init(code: "fr", name: "Frans", ttsLocale: "fr-BE"),
+        .init(code: "en", name: "Engels", ttsLocale: "en-US"),
+        .init(code: "de", name: "Duits", ttsLocale: "de-DE"),
+        .init(code: "es", name: "Spaans", ttsLocale: "es-ES"),
+        .init(code: "it", name: "Italiaans", ttsLocale: "it-IT"),
+        .init(code: "pt", name: "Portugees", ttsLocale: "pt-PT"),
+        .init(code: "tr", name: "Turks", ttsLocale: "tr-TR"),
+        .init(code: "ar", name: "Arabisch", ttsLocale: "ar-SA"),
+        .init(code: "pl", name: "Pools", ttsLocale: "pl-PL"),
+        .init(code: "ro", name: "Roemeens", ttsLocale: "ro-RO"),
+        .init(code: "ru", name: "Russisch", ttsLocale: "ru-RU"),
+        .init(code: "uk", name: "Oekraïens", ttsLocale: "uk-UA"),
+        .init(code: "el", name: "Grieks", ttsLocale: "el-GR"),
+        .init(code: "sq", name: "Albanees", ttsLocale: "sq-AL"),
+        .init(code: "bg", name: "Bulgaars", ttsLocale: "bg-BG"),
+        .init(code: "hr", name: "Kroatisch", ttsLocale: "hr-HR"),
+        .init(code: "cs", name: "Tsjechisch", ttsLocale: "cs-CZ"),
+        .init(code: "da", name: "Deens", ttsLocale: "da-DK"),
+        .init(code: "sv", name: "Zweeds", ttsLocale: "sv-SE"),
+        .init(code: "no", name: "Noors", ttsLocale: "nb-NO"),
+        .init(code: "fi", name: "Fins", ttsLocale: "fi-FI"),
+        .init(code: "hu", name: "Hongaars", ttsLocale: "hu-HU"),
+        .init(code: "sk", name: "Slowaaks", ttsLocale: "sk-SK"),
+        .init(code: "sl", name: "Sloveens", ttsLocale: "sl-SI"),
+        .init(code: "et", name: "Ests", ttsLocale: "et-EE"),
+        .init(code: "lv", name: "Lets", ttsLocale: "lv-LV"),
+        .init(code: "lt", name: "Litouws", ttsLocale: "lt-LT"),
+        .init(code: "ga", name: "Iers", ttsLocale: "ga-IE"),
+        .init(code: "mt", name: "Maltees", ttsLocale: "mt-MT"),
+    ]
+    static func def(_ code: String) -> LanguageDef {
+        all.first { $0.code == code } ?? all[0]
+    }
+    /// Directions API ondersteunt niet elke code; val terug op Engels.
+    static func directionsCode(_ code: String) -> String {
+        let supported: Set<String> = ["nl","fr","en","de","es","it","pt","tr","ar",
+            "pl","ro","ru","uk","el","bg","hr","cs","da","sv","no","fi","hu",
+            "sk","sl","et","lv","lt"]
+        return supported.contains(code) ? code : "en"
+    }
+}
+
 // MARK: - Categorieën en winkelmerken
 
 struct CategoryDef: Identifiable, Equatable {

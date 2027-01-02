@@ -43,6 +43,7 @@ struct MapController: UIViewRepresentable {
         private var lastLights: [CLLocationCoordinate2D] = []
         private var lastToken: String = ""
         private var satelliteFellBack = false
+        private var lastLanguage: String?
         private var cancelables: Set<AnyCancelable> = []
 
         nonisolated init(model: AppModel) { self.model = model }
@@ -112,10 +113,12 @@ struct MapController: UIViewRepresentable {
             let preset = model.store.settings.mapMode == .satellite
                 ? "day" : model.store.settings.light.preset
             lastLightPreset = preset
+            lastLanguage = model.store.language
             try? mapView.mapboxMap?.setStyleImportConfigProperties(
                 for: "basemap",
                 configs: ["lightPreset": preset, "theme": "default",
-                          "show3dObjects": true])
+                          "show3dObjects": true,
+                          "language": model.store.language])
             addCustomLayers(to: mapView)
             lastMarkers = []
             lastCameras = []
@@ -230,6 +233,11 @@ struct MapController: UIViewRepresentable {
                 mapView.mapboxMap?.loadStyle(currentStyleURI())
             }
             applyLightPreset()
+            if styleLoaded, model.store.language != lastLanguage {
+                lastLanguage = model.store.language
+                try? mapView.mapboxMap?.setStyleImportConfigProperty(
+                    for: "basemap", config: "language", value: model.store.language)
+            }
             syncMarkers(mapView)
             syncSafetyLayers(mapView)
             followCamera(mapView)

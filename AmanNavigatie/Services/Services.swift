@@ -165,6 +165,7 @@ final class SpeechService {
     private let synthesizer = AVSpeechSynthesizer()
     private var lastSpoken: [String: Date] = [:]
     var enabled = true
+    var languageCode: String = "nl"
 
     func speak(_ text: String, key: String? = nil, minInterval: TimeInterval = 0) {
         guard enabled, !text.isEmpty else { return }
@@ -174,8 +175,9 @@ final class SpeechService {
                                                          options: [.duckOthers, .mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "nl-BE")
-            ?? AVSpeechSynthesisVoice(language: "nl-NL")
+        let locale = Languages.def(languageCode).ttsLocale
+        utterance.voice = AVSpeechSynthesisVoice(language: locale)
+            ?? AVSpeechSynthesisVoice(language: "nl-BE")
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         synthesizer.speak(utterance)
     }

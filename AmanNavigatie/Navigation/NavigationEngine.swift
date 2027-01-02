@@ -73,9 +73,17 @@ final class AppModel: ObservableObject {
 
     init() {
         api.token = store.token
+        api.language = store.language
         speech.enabled = store.settings.voice
+        speech.languageCode = store.language
         location.onUpdate = { [weak self] loc in self?.handleLocation(loc) }
         if let last = store.lastPosition { location.coordinate = last }
+    }
+
+    func setLanguage(_ code: String) {
+        store.language = code
+        api.language = code
+        speech.languageCode = code
     }
 
     func showToast(_ message: String) {

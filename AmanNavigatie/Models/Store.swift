@@ -15,6 +15,7 @@ final class AppStore: ObservableObject {
     @Published var favorites: [Place] = [] { didSet { persist() } }
     @Published var recents: [Place] = [] { didSet { persist() } }
     @Published var activeBrands: Set<String> = [] { didSet { persist() } }
+    @Published var language: String = "nl" { didSet { persist() } }
     @Published var lastPosition: CLLocationCoordinate2D?
 
     private let defaults = UserDefaults.standard
@@ -31,6 +32,7 @@ final class AppStore: ObservableObject {
         var favorites: [Place]
         var recents: [Place]
         var activeBrands: [String]
+        var language: String?
         var lastLat: Double?
         var lastLng: Double?
     }
@@ -43,6 +45,7 @@ final class AppStore: ObservableObject {
             home = snap.home; work = snap.work; parked = snap.parked
             favorites = snap.favorites; recents = snap.recents
             activeBrands = Set(snap.activeBrands)
+            language = snap.language ?? "nl"
             if let la = snap.lastLat, let lo = snap.lastLng {
                 lastPosition = CLLocationCoordinate2D(latitude: la, longitude: lo)
             }
@@ -107,7 +110,7 @@ final class AppStore: ObservableObject {
         guard !loading else { return }
         let snap = Snapshot(token: token, settings: settings, home: home, work: work,
                             parked: parked, favorites: favorites, recents: recents,
-                            activeBrands: Array(activeBrands),
+                            activeBrands: Array(activeBrands), language: language,
                             lastLat: lastPosition?.latitude, lastLng: lastPosition?.longitude)
         if let data = try? JSONEncoder().encode(snap) {
             defaults.set(data, forKey: nativeKey)
